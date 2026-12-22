@@ -57,6 +57,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     jq \
     iputils-ping \
     iproute2 \
+    libatomic1 \
     python3 \
     python3-venv \
     python3-pip \
@@ -167,7 +168,10 @@ RUN mkdir -p /home/$USERNAME/.config/pnpm \
 # 言語ランタイムは本来このスキルの対象外だが、Playwrightでのブラウザ自動操作・スクリーンショット取得を
 # 標準機能として持たせるための例外としてNode.jsを導入する（Python3はapt-getで別途標準搭載済み。
 # Goなど他言語ランタイムは対象外のまま）。
-RUN pnpm runtime set node lts -g
+# メジャーバージョンはNODE_VERSIONで固定し、その系列の最新版を常に使う。最新版を取れるよう、
+# このRUNに限り環境変数でminimumReleaseAgeを0にする（他のパッケージには7日間の待機が効いたまま）
+ARG NODE_VERSION=26
+RUN pnpm_config_minimum_release_age=0 pnpm runtime set node "${NODE_VERSION}" -g
 
 # Playwright(Chromium)のブラウザ本体の導入
 # 本体を /opt/ms-playwright に固定する（既定のままだと$HOME配下に入り、

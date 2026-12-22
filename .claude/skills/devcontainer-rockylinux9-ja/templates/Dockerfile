@@ -55,6 +55,7 @@ RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked \
     less \
     jq \
     tar \
+    libatomic \
     python3 \
     python3-pip \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
@@ -127,7 +128,10 @@ RUN mkdir -p /home/$USERNAME/.config/pnpm \
 # (要Node20+)が動かない)やnvmには依存せず、pnpm自身のruntime機能で導入・管理する）
 # 言語ランタイムは本来このスキルの対象外だが、Playwrightでのブラウザ自動操作・スクリーンショット取得を
 # 標準機能として持たせるための例外としてNode.jsのみ導入する（他言語ランタイムは対象外のまま）。
-RUN pnpm runtime set node lts -g
+# メジャーバージョンはNODE_VERSIONで固定し、その系列の最新版を常に使う。最新版を取れるよう、
+# このRUNに限り環境変数でminimumReleaseAgeを0にする（他のパッケージには7日間の待機が効いたまま）
+ARG NODE_VERSION=26
+RUN pnpm_config_minimum_release_age=0 pnpm runtime set node "${NODE_VERSION}" -g
 
 # Playwright(Chromium)のブラウザ本体の導入
 # ブラウザ本体は /opt/ms-playwright に固定する（既定のままだと$HOME配下に入り、
