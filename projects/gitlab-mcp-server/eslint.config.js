@@ -24,15 +24,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ["eslint.config.js", "scripts/**/*.mjs"],
+    files: ["eslint.config.js"],
     ...tseslint.configs.disableTypeChecked,
-  },
-  {
-    // Node CLIスクリプトのため process/console のグローバルを許可する。
-    files: ["scripts/**/*.mjs"],
-    languageOptions: {
-      globals: { process: "readonly", console: "readonly" },
-    },
   },
   {
     // テストコードはモック・フィクスチャで any / 型アサーションを扱うことが多く、

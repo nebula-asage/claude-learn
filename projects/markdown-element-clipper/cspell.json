@@ -54,7 +54,6 @@
     "chromedeps", // playwright.config.ts, README.md: Playwright用Chrome依存ライブラリの展開先ディレクトリ名（独自命名）
     "dpkg", // README.md: Debianパッケージ管理コマンド名
     "esbuild", // justfile: バンドラ名（拡張子の無いjustfileは言語別辞書が効かず未知語判定されるため明示的に登録）
-    "gitdir", // scripts/install-husky.mjs: git worktreeの.gitファイルが指すポインタのキー名（Git用語）
     "libnspr", // playwright.config.ts, README.md: Playwright ChromiumがLinuxで要求する依存ライブラリ名（libnspr4）
     "libnss", // playwright.config.ts, README.md: Playwright ChromiumがLinuxで要求する依存ライブラリ名（libnss3）
     "mdclip", // e2e/fixtures.ts: 一時ディレクトリ名のプレフィックス（markdown-element-clipperの略、独自命名）

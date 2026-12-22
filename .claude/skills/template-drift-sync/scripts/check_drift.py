@@ -8,7 +8,7 @@ git追跡ファイルから対応する配置済みファイルを探し、差�
 先頭に `.` が付くことがあるため、各セグメントの先頭ドットは無視して比較する）。
   templates/vscode/settings.json      -> projects/foo/.vscode/settings.json
   templates/devcontainer.json         -> .devcontainer/devcontainer.json
-  templates/scripts/install-husky.mjs -> projects/foo/scripts/install-husky.mjs
+  templates/src/index.ts              -> projects/foo/src/index.ts
 
 プレースホルダ（__PROJECT_NAME__ 等）は配置先のパスから推測した値に置換してから比較する。
 

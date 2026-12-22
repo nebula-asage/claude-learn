@@ -25,9 +25,6 @@ React(UI) + Tauri(デスクトップアプリ化)で作ったオセロ(リバー
 ```bash
 pnpm install
 
-# 初回のみ: コミット時のlint/format自動適用(Husky)を有効化
-pnpm run prepare
-
 # ブラウザで動かす(Viteの開発サーバーのみ)
 pnpm dev
 

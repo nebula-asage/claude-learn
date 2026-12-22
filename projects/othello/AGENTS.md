@@ -10,7 +10,6 @@ React(UI) + Tauri(デスクトップアプリ化)で作ったオセロ(リバー
 
 ```bash
 just install       # pnpm install
-just prepare       # Git hooks(Husky)有効化。初回のみ手動実行が必要(理由は下記)
 just dev           # Viteの開発サーバーのみ(ブラウザで動作確認)
 just tauri-dev      # デスクトップアプリとして起動
 just typecheck      # tsc -b --noEmit
@@ -40,4 +39,4 @@ just --list         # レシピ一覧
 
 ## サプライチェーン対策
 
-`pnpm-workspace.yaml` に `ignoreScripts: true` と `minimumReleaseAge: 10080`(7日)を設定済み。この結果 `pnpm install` では `prepare` スクリプト(Husky有効化)も自動実行されないため、**初回は `just prepare` を手動実行する必要がある**。
+`pnpm-workspace.yaml` に `ignoreScripts: true` と `minimumReleaseAge: 10080`(7日)を設定済み。
