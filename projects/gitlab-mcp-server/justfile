@@ -4,11 +4,10 @@ default: usage
 # このプロジェクトで最初に何をすべきか、レシピの実行順序を表示する
 usage:
     @echo "1. install    - 初回: 依存関係をインストール"
-    @echo "2. prepare    - 初回: Git hooksを有効化"
-    @echo "3. fmt / lint / typecheck - 日常的な整形・静的解析・型チェック"
-    @echo "4. test / cover - ユニットテストとカバレッジ計測（E2Eは test-e2e。事前にtest-env/の起動が必要）"
-    @echo "5. build / start - ビルドして実行（devはwatchモード）"
-    @echo "6. doc        - APIドキュメントを生成"
+    @echo "2. fmt / lint / typecheck - 日常的な整形・静的解析・型チェック"
+    @echo "3. test / cover - ユニットテストとカバレッジ計測（E2Eは test-e2e。事前にtest-env/の起動が必要）"
+    @echo "4. build / start - ビルドして実行（devはwatchモード）"
+    @echo "5. doc        - APIドキュメントを生成"
     @echo ""
     @echo "レシピ一覧は 'just --list' を参照"
 
@@ -75,10 +74,6 @@ doc:
 # HTMLを出さず、JSDoc記述漏れだけを検証する
 doc-check:
     pnpm run docs:check
-
-# Git hooksを有効化する（pnpm installではignoreScriptsによりprepareが自動実行されないため初回のみ手動実行）
-prepare:
-    pnpm run prepare
 
 # pnpxでmarkdownlint-cli2を取得し、Markdownの構文・スタイルをlintする
 markdownlint:

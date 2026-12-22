@@ -20,7 +20,6 @@
     "coverage/**", // vitestのカバレッジレポート生成物
     "docs/api/**", // typedocが生成するAPIドキュメントの生成物
     "pnpm-lock.yaml", // pnpmが生成するロックファイル。パッケージ名やハッシュ値だらけで検査対象にならない
-    ".husky/_/**", // huskyが生成する内部スクリプト（コミット対象外）
     "test-env/gitlab-data/**", // test-env起動時にGitLab CEが生成するデータボリューム
     "test-env/gitlab-runner-config/**", // test-env起動時にGitLab Runnerが生成する設定
     "*.log", // 実行時ログ
@@ -56,7 +55,6 @@
     "Fsub", // test/gitlab/client.test.ts: URLエンコードされたダミーのサブグループ名フィクスチャ
     "Gitaly", // GitLabのGitリポジトリストレージコンポーネント名
     "ghij", // test/gitlab/client.test.ts: truncateUtf8のテストで使うダミー文字列("abcdefghij")の一部
-    "gitdir", // git worktreeの.gitファイルが指すポインタ先（gitdirファイル）を指す用語
     "glpat", // GitLabパーソナルアクセストークンのプレフィックス（例: glpat-xxxx）
     "healthcheck", // Docker Composeのhealthcheck設定で使う語
     "healthz", // ヘルスチェック用エンドポイント（/healthz）

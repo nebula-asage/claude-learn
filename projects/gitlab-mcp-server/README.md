@@ -102,17 +102,7 @@ GITLAB_BASE_URL=https://gitlab.example.com GITLAB_TOKEN=glpat-xxxx just start
 
 カバレッジは `pnpm run test:coverage` で計測する（`coverage/` にHTML・`clover.xml`・`coverage-final.json`を出力）。VS CodeのCoverage Gutters拡張によるガター表示・カバレッジ率表示は、この**CLI実行が生成した `clover.xml` を前提にしている**。Test Explorer（Vitest拡張）の「Run with Coverage」はレポータが `coverage-final.json` のみになり `clover.xml` を生成しないため、Coverage Guttersでは表示されない。エディタ上でカバレッジを確認したい場合は、Test Explorerではなく `pnpm run test:coverage` を実行すること。
 
-### Git hooks（Husky + lint-staged）
-
-`pnpm-workspace.yaml` で `ignoreScripts: true`（サプライチェーン攻撃対策）にしているため、`pnpm install` 時に `prepare` スクリプトは自動実行されない。`pnpm install` の後、**初回のみ手動で以下を実行**してGitのpre-commitフックを有効化すること。
-
-```bash
-pnpm run prepare
-```
-
-これにより、コミット時にステージされた `.ts` ファイルへ `eslint --fix` と `prettier --write` が自動適用される（設定は `package.json` の `lint-staged` フィールド、フック本体は `.husky/pre-commit`）。このプロジェクトはmonorepo（`claude-learn`）のサブディレクトリにあり `.git` はリポジトリルート直下にしか無いため、`scripts/install-husky.mjs` がリポジトリルートを検出したうえで `git config core.hooksPath` をこのプロジェクト配下（`projects/gitlab-mcp-server/.husky/_`）に向けている。`core.hooksPath` はGitのローカル設定でありコミット対象外のため、リポジトリを新しく clone した環境では毎回 `pnpm run prepare` の実行が必要。
-
-`core.hooksPath` はリポジトリ全体で1つしか持てず、このフックはリポジトリ内のどのコミットでも発火する。そのため `.husky/pre-commit` は、ステージされたファイルに `projects/gitlab-mcp-server/` 配下が含まれない場合は何もせずに通し、`node_modules` が未導入の作業ツリー（clone直後や `pnpm install` 前の git worktree）では警告を出してスキップする。これにより、このプロジェクトと無関係な変更や別worktreeからのコミットが巻き添えで失敗することはない。
+### APIドキュメント
 
 `pnpm run docs` を実行すると、TypeDocがソースコードのJSDocコメントから開発者向けAPIリファレンス（HTML）を `docs/api/` に生成する。生成物はコミットせず、必要なときに手元で都度生成する運用にしている。ドキュメントの記述漏れだけを（HTMLを出さずに）検証したい場合は `pnpm run docs:check` を使う。
 

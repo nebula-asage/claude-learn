@@ -71,16 +71,6 @@ just markdownlint  # pnpxでmarkdownlint-cli2を取得しMarkdownをlint
 
 `src/**/*.ts`のexportしたシンボルにはJSDocコメントが必須（ESLintの`eslint-plugin-jsdoc`とTypeDocの記述漏れ検証の両方でチェックされる）。
 
-### Git hooks（Husky + lint-staged）
-
-`pnpm-workspace.yaml`の`ignoreScripts: true`（サプライチェーン攻撃対策）により、`pnpm install`時に`prepare`スクリプトは自動実行されない。`pnpm install`の後、**初回のみ手動で以下を実行**してGitのpre-commitフックを有効化すること。
-
-```bash
-just prepare
-```
-
-これにより、コミット時にステージされた`.ts`ファイルへ`eslint --fix`と`prettier --write`が、それ以外の対象拡張子には`prettier --write`が自動適用される。このプロジェクトはmonorepo（`claude-learn`）のサブディレクトリにあり`.git`はリポジトリルート直下にしか無いため、clone後の環境では毎回`just prepare`の実行が必要。
-
 ビルド後、以下のコマンドでturndownがブラウザ向けビルド（Node専用の依存 `@mixmark-io/domino` を含まない版）で正しくバンドルされていることを確認できる。
 
 ```bash

@@ -58,13 +58,6 @@ pnpm run dev        # 開発サーバを起動し、表示されたURLをブラ�
 | `pnpm run test:coverage` | カバレッジHTMLレポートを `coverage/` に生成する    |
 | `pnpm run docs`          | TypeDoc のAPIリファレンスを `docs/api/` に生成する |
 
-初回のみ、Git hooks（コミット時の自動lint/format）を有効化するために以下を実行する。
-`pnpm-workspace.yaml` の `ignoreScripts: true` により `pnpm install` では自動実行されない。
-
-```bash
-pnpm run prepare
-```
-
 ## 遊びかた
 
 タイトル画面から次の3つを選べる。

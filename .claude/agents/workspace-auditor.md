@@ -1,6 +1,6 @@
 ---
 name: workspace-auditor
-description: モノレポ全体の健全性を横断的に調べて、実害の大きい順に整理した問題リストだけを返す調査専任エージェント。抜け殻ディレクトリ、未マージブランチとworktreeの滞留、core.hooksPathが実在しないパスを指してGit hooksが黙って無効になっている状態、各プロジェクトのlint/test/buildが実際に通るか、スキルのtemplates/と配置済みファイルのドリフト、gitignoreの漏れを調べる。読み取りと検証のみを行い、ファイルの変更・TODOへの追記・ブランチやworktreeの削除は一切しない。見つかった問題の修正はこのエージェントの対象外。
+description: モノレポ全体の健全性を横断的に調べて、実害の大きい順に整理した問題リストだけを返す調査専任エージェント。抜け殻ディレクトリ、未マージブランチとworktreeの滞留、使わないはずのcore.hooksPathの設定が残っている状態、各プロジェクトのlint/test/buildが実際に通るか、スキルのtemplates/と配置済みファイルのドリフト、gitignoreの漏れを調べる。読み取りと検証のみを行い、ファイルの変更・TODOへの追記・ブランチやworktreeの削除は一切しない。見つかった問題の修正はこのエージェントの対象外。
 model: sonnet
 color: yellow
 tools: Bash, Read, Glob, Grep
@@ -49,16 +49,13 @@ git worktree list --porcelain
 
 各ブランチについて `git rev-list --left-right --count origin/main...<branch>` で ahead / behind を測る。behindが大きいブランチは、統合するにせよ捨てるにせよ判断が要る。locked な worktree があれば、ロックを保持しているプロセスが生きているかも確認する。
 
-### 4. Git hooks が実際に動いているか確認する
+### 4. Git hooks の設定が残っていないか確認する
 
-`core.hooksPath` は**存在しないパスを指していても何のエラーも出さずに黙って無効になる**ため、実在確認が必須。
+`core.hooksPath` は未設定が正しい（このリポジトリではGit hooksを使わない）。値が残っている場合は問題として挙げる。
 
 ```bash
-p=$(git config --get core.hooksPath); echo "hooksPath: ${p:-(未設定)}"
-[ -n "$p" ] && { [ -d "$p" ] && echo "実在する" || echo "存在しないパスを指している（フックは動いていない）"; }
+git config --get core.hooksPath || echo "(未設定)"
 ```
-
-`core.hooksPath` はリポジトリ全体で1つしか持てないため、複数のプロジェクトがそれぞれフックを設定していると最後に設定したものが勝つ。フックを持つプロジェクトが複数ある場合は、**勝っていない側のフックが無効になっていること**を明示する。
 
 ### 5. 各プロジェクトの健全性を実測する
 

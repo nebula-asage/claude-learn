@@ -65,7 +65,7 @@ description: スキルの`templates/`と、既に配置済みのファイル（`
 ```text
 templates/vscode/settings.json      -> projects/foo/.vscode/settings.json
 templates/devcontainer.json         -> .devcontainer/devcontainer.json
-templates/scripts/install-husky.mjs -> projects/foo/scripts/install-husky.mjs
+templates/src/index.ts              -> projects/foo/src/index.ts
 ```
 
 この方式には以下の限界があるため、スクリプトの出力は「候補」として扱い、最終判断は必ず自分で行うこと。

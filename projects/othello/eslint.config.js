@@ -41,15 +41,8 @@ export default tseslint.config(
     },
   },
   {
-    files: ["eslint.config.js", "vite.config.ts", "scripts/**/*.mjs"],
+    files: ["eslint.config.js", "vite.config.ts"],
     ...tseslint.configs.disableTypeChecked,
-  },
-  {
-    // Node CLIスクリプトのため process/console のグローバルを許可する。
-    files: ["scripts/**/*.mjs"],
-    languageOptions: {
-      globals: { process: "readonly", console: "readonly" },
-    },
   },
   {
     // JSDoc はUIを持たない純粋なゲームロジック(src/othello.ts)にのみ強制する。

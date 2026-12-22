@@ -179,6 +179,4 @@ devcontainer/コンテナ環境そのものの構築を頼まれたときは別�
 - DB 接続（Spring Data JPA / Flyway 等）、セキュリティ（Spring Security）、非同期・メッセージング、
   ネイティブイメージ（GraalVM）、Docker イメージのビルド（`bootBuildImage`）はこのスキルの対象外。
   必要なら土台を作ったうえで別途対応する。
-- Git hooks（コミット時の自動 lint/format）の設定はこのスキルの対象外。このリポジトリでは
-  `core.hooksPath` がリポジトリ全体で1つしか持てず、プロジェクトごとにフックを設定すると互いに
-  上書きし合う問題があるため、Java プロジェクト側では設定しない。
+- Git hooks（コミット時の自動 lint/format）の設定はこのスキルの対象外。整形・静的解析は手動で実行する。
