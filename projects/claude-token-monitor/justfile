@@ -18,10 +18,6 @@ usage:
 sync:
     uv sync
 
-# main.pyを実行する
-run:
-    uv run main.py
-
 # 全プロジェクト横断のセッション一覧を表示する(--sessionに渡すセッションIDを調べる用途。オプション付き実行は `uv run main.py sessions --help` を参照)
 sessions:
     uv run main.py sessions
@@ -82,9 +78,9 @@ doc:
 audit:
     tmpfile=$(mktemp) && trap 'rm -f "$tmpfile"' EXIT && uv export --no-hashes --no-dev --quiet -o "$tmpfile" && uvx pip-audit -r "$tmpfile"
 
-# カバレッジ・ドキュメント生成物を削除する
+# カバレッジ・ドキュメント・HTMLレポートの生成物を削除する
 clean:
-    rm -rf htmlcov .coverage coverage.lcov apidocs .pytest_cache .ruff_cache
+    rm -rf htmlcov .coverage coverage.lcov apidocs .pytest_cache .ruff_cache *token-usage-report.html
 
 # pnpxでmarkdownlint-cli2を取得し、Markdownの構文・スタイルをlintする
 markdownlint:

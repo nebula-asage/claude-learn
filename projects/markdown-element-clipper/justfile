@@ -75,6 +75,7 @@ test-e2e-headed:
 
 # テスト名(正規表現)で絞り込んでe2eテストを実行する。例: just test-e2e-grep Esc
 test-e2e-grep pattern:
+    pnpm build
     pnpm exec playwright test -g "{{pattern}}"
 
 # fixtures/sample.htmlを手動確認用にローカルサーバーで配信する（http://localhost:8000/sample.html を開く）
