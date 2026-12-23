@@ -11,8 +11,8 @@ nginx をリバースプロキシにして、Redmine(+PostgreSQL)・Jenkins・Su
 ## 起動
 
 ```sh
-cp .env.example .env     # DB_PASS と REDMINE_SECRET_TOKEN を埋める（コマンドは .env.example 内に記載）
-docker compose up -d --build
+just env   # .env を作成。DB_PASS と REDMINE_SECRET_TOKEN を埋める（コマンドは .env.example 内に記載）
+just up    # docker compose up -d --build
 ```
 
 - 初回は Redmine のDBマイグレーションで数分かかる。`http://localhost:8080/redmine/` が開けば完了
@@ -30,11 +30,19 @@ docker compose up -d --build
 - **認可は未連携**。Redmine にログインできるユーザーなら誰でも Jenkins の全操作(`loggedInUsersCanDoAnything`)と svn の全リポジトリの読み書きができる。プロジェクト単位の権限が要る場合は Redmine 付属の `Redmine.pm`（Apache の Perl 認証モジュール）への切り替えが必要
 - Basic 認証のため平文でパスワードが流れる。LAN外に出すなら nginx に TLS を追加すること
 - ブラウザで Jenkins / svn を開くと Basic 認証のダイアログが出る（Redmine のログイン画面とのセッション共有はしない）
-- 設定を変えて `nginx.conf` を編集したら `docker compose up -d --force-recreate nginx` で再作成する（単一ファイルの bind mount は編集でinodeが変わると `restart` では反映されない）
+- 設定を変えて `nginx.conf` を編集したら `just recreate-nginx` で再作成する（単一ファイルの bind mount は編集でinodeが変わると `restart` では反映されない）
 - イメージは公開から7日以上経ったバージョンに固定している。更新するときも同じ基準で選ぶ
+
+## 運用
+
+| コマンド | 内容 |
+| --- | --- |
+| `just ps` | サービスの状態を表示する |
+| `just logs [サービス]` | ログを追跡表示する（例: `just logs redmine`） |
+| `just down` | 停止する（データは残る） |
 
 ## 後片付け
 
 ```sh
-docker compose down -v   # ボリューム（Redmine/DB/Jenkins/svn のデータ）も削除
+just destroy   # ボリューム（Redmine/DB/Jenkins/svn のデータ）も削除（確認あり）
 ```

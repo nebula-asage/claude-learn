@@ -3,11 +3,51 @@ default: usage
 
 # このプロジェクトで最初に何をすべきか、レシピの実行順序を表示する
 usage:
-    @echo "cspell        - スペルチェック"
-    @echo "markdownlint  - Markdownの構文・スタイルチェック"
-    @echo "（両者に依存関係はなく、どちらから実行してもよい）"
+    @echo "起動までの順序:"
+    @echo "  1. env            - .env を作成し、DB_PASS と REDMINE_SECRET_TOKEN を記入する"
+    @echo "  2. up             - ビルドして起動する"
+    @echo ""
+    @echo "運用:"
+    @echo "  ps                - 状態を表示する"
+    @echo "  logs [サービス]   - ログを追跡表示する"
+    @echo "  recreate-nginx    - nginx.conf の編集を反映する"
+    @echo "  down              - 停止する（データは残る）"
+    @echo "  destroy           - 停止してデータも削除する"
+    @echo ""
+    @echo "検査:"
+    @echo "  cspell            - スペルチェック"
+    @echo "  markdownlint      - Markdownの構文・スタイルチェック"
     @echo ""
     @echo "レシピ一覧は 'just --list' を参照"
+
+# .env.example から .env を作成する（既にある場合は上書きしない）
+env:
+    @if [ -e .env ]; then echo ".env は既にあります"; else cp .env.example .env && echo ".env を作成しました。DB_PASS と REDMINE_SECRET_TOKEN を記入してください"; fi
+
+# イメージをビルドして全サービスをバックグラウンドで起動する
+up:
+    docker compose up -d --build
+
+# サービスの状態を表示する（終了済みのコンテナも含む）
+ps:
+    docker compose ps -a
+
+# ログを追跡表示する（例: just logs redmine。省略時は全サービス）
+logs service="":
+    docker compose logs -f --tail=100 {{service}}
+
+# nginx コンテナを再作成する（単一ファイルの bind mount は restart では編集が反映されない）
+recreate-nginx:
+    docker compose up -d --force-recreate nginx
+
+# 全サービスを停止してコンテナを削除する（ボリュームのデータは残る）
+down:
+    docker compose down
+
+# ボリュームも削除する（Redmine/DB/Jenkins/svn のデータが消える）
+[confirm("Redmine/DB/Jenkins/svn のデータをすべて削除します。よろしいですか？ (y/N)")]
+destroy:
+    docker compose down -v
 
 # pnpxでcspellを取得し、スペルチェックを実行する（未知語が出た場合はcspell.jsonのwordsに追記して解消する）
 cspell:
