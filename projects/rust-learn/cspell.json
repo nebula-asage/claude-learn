@@ -4,6 +4,8 @@
   // このモノレポはコメント・ドキュメントが日本語主体。英語辞書をベースにしつつ、
   // 日本語部分はignoreRegExpListで検査対象から外し、コード識別子や英語コメントだけを検査する
   "language": "en",
+  // .gitignoreに載せた生成物は検査しない（ignorePathsへの追加漏れを防ぐ）
+  "useGitignore": true,
   "ignorePaths": [
     "target/**", // ビルド生成物（Cargo/Rust）
     "docs/api/**", // APIドキュメント生成物（rustdoc）

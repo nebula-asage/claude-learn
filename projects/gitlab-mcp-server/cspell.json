@@ -2,6 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
   "version": "0.2",
   "language": "en",
+  // .gitignoreに載せた生成物は検査しない（ignorePathsへの追加漏れを防ぐ）
+  "useGitignore": true,
   // 標準辞書に加えて、TypeScript/Node/npm/一般的なソフトウェア用語・bash・Markdown・HTML・
   // フォント関連の辞書を有効化する（devDependenciesやCI設定、READMEの記述で使う語彙をカバーするため）
   "dictionaries": [

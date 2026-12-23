@@ -1,6 +1,8 @@
 {
   // 検査対象（配置先ディレクトリ配下の全Markdownファイル）
   "globs": ["**/*.md"],
+  // .gitignoreに載せた生成物は検査しない（ignoresへの追加漏れを防ぐ）
+  "gitignore": true,
   // ビルド生成物・依存パッケージ・キャッシュ配下のMarkdownは検査対象外にする
   // （cspell.jsonのignorePathsと同じ発想。markdown-cli2の"ignores"は先頭に!不要のglob配列）
   // 先頭の**/は、サブディレクトリ配下（入れ子のnode_modules等）にも一致させるため
