@@ -8,6 +8,7 @@ usage:
     @echo "  2. up             - ビルドして起動する"
     @echo ""
     @echo "運用:"
+    @echo "  build [no-cache]  - イメージを最新化してビルドする（反映は up）"
     @echo "  ps                - 状態を表示する"
     @echo "  logs [サービス]   - ログを追跡表示する"
     @echo "  recreate-nginx    - nginx.conf の編集を反映する"
@@ -27,6 +28,12 @@ env:
 # イメージをビルドして全サービスをバックグラウンドで起動する
 up:
     docker compose up -d --build
+
+# 保守用: イメージを pull してビルドし直す（例: just build / just build no-cache。反映は just up）
+[arg("mode", pattern="cache|no-cache")]
+build mode="cache":
+    docker compose pull --ignore-buildable
+    docker compose build --pull {{ if mode == "no-cache" { "--no-cache" } else { "" } }}
 
 # サービスの状態を表示する（終了済みのコンテナも含む）
 ps:
