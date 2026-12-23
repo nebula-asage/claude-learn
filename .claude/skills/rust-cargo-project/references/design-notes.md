@@ -42,7 +42,7 @@
 ## 依存とサプライチェーン対策
 
 - **`Cargo.lock` をコミットし、`justfile` の全cargoコマンドに `--locked` を付ける**。依存が暗黙に更新されるのを防ぐ。ライブラリクレートでは `Cargo.lock` をコミットしない慣習もあるが、このリポジトリのプロジェクトはbinを持つ実行可能プロジェクトなのでコミットする
-- **`--locked` は `Cargo.lock` が存在しないと `cannot create the lock file ... because --locked was passed` で失敗する**。テンプレートには `Cargo.lock` を含めないので、展開直後は必ず `just lock`（= `cargo generate-lockfile`）を先に実行する。これを飛ばすと `just lint` も `just test` も全部落ちる
+- **`--locked` は `Cargo.lock` が存在しないと `cannot create the lock file ... because --locked was passed` で失敗する**。テンプレートには `Cargo.lock` を含めないので、展開直後は必ず `just lock`（= `cargo generate-lockfile`）を先に実行する。これを飛ばすと `just lint` も `just test` も全部落ちる。ただし `cargo generate-lockfile` は既存の `Cargo.lock` も最新版で作り直す（依存が意図せず更新される）ため、`lock` レシピはファイルがある場合は何もしない（`Cargo.toml` に手で足した依存は `cargo update --workspace` で反映する）
 - **`cargo-deny`（`deny.toml`）を標準で入れる**。`[advisories]` でRustSec脆弱性DBと照合し、`[licenses]` で許可ライセンスを列挙し、`[bans] wildcards = "deny"` でワイルドカードのバージョン指定を禁止し、`[sources]` で取得元をcrates.ioに限定する（未知のレジストリ・gitリポジトリからの依存を禁止）
 - **`deny.toml` には `[licenses.private] ignore = true` が必須**。テンプレートの `Cargo.toml` は `publish = false` かつ `license` フィールドを持たないため、これを設定しないとプロジェクト自身が `error[unlicensed]: ... is unlicensed` として検出され `cargo deny check` が落ちる。あわせて `unused-allowed-license = "allow"` を設定し、許可リストのうち依存ツリーに出てこなかったライセンスについての警告で出力が埋もれないようにする
 

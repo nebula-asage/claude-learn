@@ -48,7 +48,7 @@ clone 直後は `Cargo.lock` が無いため、まず一度だけ `just lock` �
 
 | コマンド | 内容 |
 | --- | --- |
-| `just lock` | `Cargo.lock` を生成する（clone 直後に一度だけ） |
+| `just lock` | `Cargo.lock` を生成する（clone 直後に一度だけ。既にある場合は何もしない） |
 | `just run` | 実行する（`just run` は引数なし。引数を渡すなら `cargo run --locked -- <名前>`） |
 | `just build` | ビルドする |
 | `just fmt` | rustfmt で整形する |

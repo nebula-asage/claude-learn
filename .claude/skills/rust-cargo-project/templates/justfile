@@ -20,8 +20,12 @@ usage:
 # Cargo.lock がまだ無い状態では --locked 付きのレシピが全て
 # 「cannot create the lock file ... because --locked was passed」で失敗する。
 # clone直後やテンプレート展開直後に一度だけ実行すること。
+# cargo generate-lockfile は既存の Cargo.lock も最新版で作り直してしまうため、
+# ファイルがある場合は何もしない。Cargo.toml に手で足した依存の反映は
+# `cargo update --workspace`、既存の依存の更新は `cargo update -p <クレート名>`。
+# Cargo.lock が無いときだけ生成する（初回のみ）
 lock:
-    cargo generate-lockfile
+    @if [ -f Cargo.lock ]; then echo "Cargo.lock は既にあるため何もしません（追加した依存の反映は cargo update --workspace、更新は cargo update -p <クレート名>）"; else cargo generate-lockfile; fi
 
 run:
     cargo run {{cargo_flags}}
