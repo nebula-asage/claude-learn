@@ -49,7 +49,14 @@ export const test = base.extend<ExtensionFixtures>({
       // 目視したいときは HEADED=1 を付ける。
       channel: "chromium",
       headless: !process.env.HEADED,
-      args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
+      args: [
+        `--disable-extensions-except=${extensionDir}`,
+        `--load-extension=${extensionDir}`,
+        // WSL2ではGLの初期化が詰まり、描画フレーム(requestAnimationFrame)が
+        // 数十秒以上進まないことがある。そうなるとPlaywrightの「要素が安定するまで
+        // 待つ」操作がタイムアウトする。このテストにGLは不要なので使わせない。
+        "--use-gl=disabled",
+      ],
     });
 
     // navigator.clipboard.writeText / readText の両方に必要。
