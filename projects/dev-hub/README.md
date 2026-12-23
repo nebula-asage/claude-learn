@@ -37,9 +37,12 @@ just up    # docker compose up -d --build
 
 | コマンド | 内容 |
 | --- | --- |
+| `just build [no-cache]` | イメージを pull してビルドし直す（反映は `just up`） |
 | `just ps` | サービスの状態を表示する |
 | `just logs [サービス]` | ログを追跡表示する（例: `just logs redmine`） |
 | `just down` | 停止する（データは残る） |
+
+`just build` はベースイメージを含めて常に pull する。既定ではビルドキャッシュを使い、`just build no-cache` で使わずにビルドする。タグが固定しているのは系列まで（`nginx:1.28-alpine` など）で、Jenkins プラグインと apk パッケージはバージョン指定が無いため、公開から7日未満のものが入ることがある。
 
 ## 後片付け
 
