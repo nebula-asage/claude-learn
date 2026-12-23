@@ -41,6 +41,7 @@
     "linejoin", // SVGのstroke-linejoin属性
     "mktemp", // justfileのauditレシピで使うUNIXコマンド名
     "mtok", // "per million tokens"の略。料金定数名（input_per_mtok等）に使用
+    "pipefail", // justfileのbashレシピで使うシェルオプション名
     "pointerleave", // DOMのpointerleaveイベント名
     "pointermove", // DOMのpointermoveイベント名
     "pnpx", // pnpm付属のnpx相当コマンド名
@@ -50,6 +51,7 @@
     "pythonpath", // pytest.iniのpythonpath設定キー
     "sess", // テストのセッションIDフィクスチャ文字列（"sess123"）の一部
     "testpaths", // pytest.iniのtestpaths設定キー
+    "unparseable", // テスト関数名で使う英単語（解析できない）
     "unshift", // JavaScriptのArray.prototype.unshiftメソッド名
     "wordbreaks", // argcompleteが使う環境変数名の一部（_ARGCOMPLETE_COMP_WORDBREAKS）
     "worktrees" // git worktreeの複数形
