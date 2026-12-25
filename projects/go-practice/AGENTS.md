@@ -21,7 +21,7 @@ just cover-lcov   # カバレッジ計測し、coverage.lcov（Coverage Gutters�
 just cover-branch # gobcoで条件カバレッジ（各条件式のtrue/false両方の通過）を計測し、未通過の分岐を表示。対象指定可: just cover-branch ./internal/service
 just doc          # ドキュメンテーションコメントからMarkdown形式のAPIドキュメントをターミナルに出力
 just doc-report   # 各パッケージディレクトリに API.md としてAPIドキュメントを生成
-just doc-html     # HTML形式のAPIドキュメント api.html を生成（markedで変換）
+just doc-html     # HTML形式のAPIドキュメント api.html を生成（pnpxでmarkedを取得して変換）
 just build        # バイナリ go-practice を生成
 just generate     # go:generateディレクティブに従ってモック等の生成コードを再生成
 just audit        # 依存の脆弱性をgovulncheckで検査（ネットワークが必要）
