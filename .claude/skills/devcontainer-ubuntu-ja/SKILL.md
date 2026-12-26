@@ -5,7 +5,7 @@ description: Ubuntu 24.04ベース・ロケール日本語(ja_JP.UTF-8)・タイ
 
 # devcontainer-ubuntu-ja
 
-Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式（`Dockerfile` + `devcontainer.json`）を配置するスキル。このリポジトリのルートで一度検証済みの構成をテンプレート化したもので、他OS・他ロケールへの一般化は行わない。
+Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式（`Dockerfile` + `compose.yaml` + `devcontainer.json`。Docker Composeで起動する）を配置するスキル。このリポジトリのルートで一度検証済みの構成をテンプレート化したもので、他OS・他ロケールへの一般化は行わない。
 
 ## 手順
 
@@ -16,27 +16,38 @@ Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式�
 
 2. **テンプレートをコピーする**
    - `.claude/skills/devcontainer-ubuntu-ja/templates/Dockerfile` → `<配置先>/.devcontainer/Dockerfile`
+   - `.claude/skills/devcontainer-ubuntu-ja/templates/compose.yaml` → `<配置先>/.devcontainer/compose.yaml`
    - `.claude/skills/devcontainer-ubuntu-ja/templates/devcontainer.json` → `<配置先>/.devcontainer/devcontainer.json`
 
-3. **`devcontainer.json` の `name` を調整する**
-   - `__CONTAINER_NAME__` を配置先ディレクトリ名（リポジトリルートなら親ディレクトリ名、`projects/<name>/` ならそのプロジェクト名）に置き換える。
+3. **`devcontainer.json` と `compose.yaml` の `name` を調整する**
+   - 両ファイルの `__CONTAINER_NAME__` を配置先ディレクトリ名（リポジトリルートなら親ディレクトリ名、`projects/<name>/` ならそのプロジェクト名）に置き換える。
+   - `compose.yaml` の `name`（Composeのプロジェクト名）は小文字英数字・`-`・`_` しか使えないので、ディレクトリ名に大文字やドットがあれば直す。`name` を省くとディレクトリ名 `.devcontainer` 由来の名前になり、複数の配置先で衝突するので外さない。
 
-4. **`workspaceFolder` / `workspaceMount` を配置先に合わせる**
+4. **`volumes` / `workspaceFolder` を配置先に合わせる**
    - リポジトリルートに置く場合はテンプレートのまま（`/workspace` にリポジトリ全体をマウント）でよい。
    - 特定プロジェクト配下（`projects/<name>/`）に置く場合は、**そのプロジェクトディレクトリだけをマウントしてはいけない**。このリポジトリは `.git` がリポジトリルートにしかないmonorepoのため、サブディレクトリだけをbind mountすると `.git` が一切見えず、コンテナ内でgitリポジトリとして認識されない（`git status` が `fatal: not a git repository` になり、VS CodeのSource Controlパネルにも何も表示されない）。代わりにリポジトリルート全体をマウントし、`workspaceFolder` だけを対象プロジェクトのサブパスに向ける。
 
+     ```yaml
+     # compose.yaml
+     volumes:
+       - ../../..:/workspace-root
+     ```
+
      ```json
-     "workspaceMount": "source=${localWorkspaceFolder}/../..,target=/workspace-root,type=bind",
+     // devcontainer.json
      "workspaceFolder": "/workspace-root/projects/<name>"
      ```
 
-     `${localWorkspaceFolder}` はコンテナ設定ファイルのある場所（`projects/<name>/`）が基準になるため、リポジトリルートまで `../..` で遡る。この相対パス表記はDocker側で正規化されるため、bind mountの `source` にそのまま使える。
+     `compose.yaml` で書き換えるのは `..:/workspace` の行だけ（後続のClaude Codeのマウント2件は残す）。
+
+     `compose.yaml` の相対パスは `compose.yaml` のあるディレクトリ（`projects/<name>/.devcontainer/`）が基準なので、リポジトリルートまでは `../../..` になる。
 
 5. **動作確認する**
-   - `docker build -t <一時タグ> -f <配置先>/.devcontainer/Dockerfile <配置先>` でビルドできることを確認する。
+   - `docker compose -f <配置先>/.devcontainer/compose.yaml build` でビルドできることを確認する。以降の `<一時タグ>` はこのイメージ（`<name>-devcontainer-devcontainer`）を指す。
+   - `docker compose -f <配置先>/.devcontainer/compose.yaml run --rm devcontainer bash -c 'whoami; echo $HOME; sudo whoami'` を実行し、ホストと同じユーザー名・`/home/<ユーザー名>`・`root` が出ることを確認する。
    - `docker run --rm <一時タグ> bash -c 'date; locale; sudo whoami'` を実行し、日本語日時表示・`LANG=ja_JP.UTF-8`・`Asia/Tokyo`・sudo権限が機能していることを確認する。
    - `docker run --rm <一時タグ> bash -ic '_completion_loader git 2>/dev/null; complete -p git'` などでbash補完が有効になっていることも確認する（bash-completionは動的ロード方式のため、`type _git` は実際に補完を試みるまで関数が定義されず誤ってNG判定になる。`_completion_loader` で明示的にロードしてから `complete -p` で登録有無を見るのが確実）。
-   - `workspaceMount` / `workspaceFolder` と同じ設定で `docker run --rm -v <source>:<target> -w <workspaceFolder> <一時タグ> git status` を実行し、`fatal: not a git repository` にならないことを確認する（特にプロジェクト配下に置く場合は必須）。
+   - `docker compose -f <配置先>/.devcontainer/compose.yaml run --rm -w <workspaceFolder> devcontainer git status` を実行し、`fatal: not a git repository` にならないことを確認する（特にプロジェクト配下に置く場合は必須）。
    - `pnpm`/`node`はpnpmの公式インストーラーが`~/.bashrc`の**末尾**にPATH設定を追記する方式のため、非対話の`bash -c`では届かない（Ubuntu標準の`.bashrc`は先頭で「非対話シェルなら即return」するガードがあるが、これとは別に単純に追記位置の問題でPATHが通らない）。検証時は `bash -c 'export PATH="$PNPM_HOME/bin:$PATH" && ...'` のように明示的にPATHへ`$PNPM_HOME/bin`を足すか、`bash -ic '...'`（対話モード）を使う。
    - `docker run --rm <一時タグ> bash -c 'export PATH="$PNPM_HOME/bin:$PATH"; pnpm -v && node -v && pnpm exec playwright --version'` でpnpm/Node.js/Playwrightが導入されていることを確認する。
    - Chromiumが実際に起動できるかも確認する。`playwright screenshot`などのCLIコマンド経由（`pnpm exec playwright ...`）で確認すること。pnpm 12はグローバルインストールをハッシュ付きサブディレクトリに分散して保存するため、`NODE_PATH=$(pnpm root -g)`を使ったNode.jsスクリプトからの直接`require('playwright')`は`MODULE_NOT_FOUND`になる（実機検証で判明。`pnpm root -g`が返すパス自体に実体が無い）。`pnpm exec`/CLIコマンド経由なら問題なく解決される。
@@ -49,15 +60,15 @@ Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式�
    - `docker run --rm <一時タグ> bash -c 'python3 --version && python3 -m venv /tmp/venvtest && /tmp/venvtest/bin/pip --version'` でPython3・venv・pipが導入されていることを確認する。
    - `docker run --rm <一時タグ> bash -c 'just --version'` でjustが導入されていることを確認する。
    - `docker run --rm <一時タグ> bash -ic 'complete -p just'` でjustのbash補完（`/etc/bash_completion.d/just`）が有効になっていることを確認する。**他のツールと違い`_completion_loader just`を明示的に呼び出してはいけない**（実機検証で判明。`/etc/bash_completion.d/just`は遅延読込用のローダーではなく、対話シェル起動時に毎回そのまま読み込まれる静的な補完スクリプトのため、`_completion_loader`経由で呼ぶと`_minimal`にフォールバックしてしまい誤ってNG判定になる。素の対話シェルなら自動で`_clap_complete_just`が登録される）
-   - `docker run --rm <一時タグ> bash -c 'export PATH="/home/vscode/.local/bin:$PATH"; just-lsp --version'` でjust-lspが導入されPATHに乗っていることを確認する（`ENV PATH`にビルド時点で`/home/$USERNAME/.local/bin`が追加済みのため、対話シェルでなくても直接実行できるはずだが、念のため`bash -ic`でも確認する）。
-   - 確認用に作った一時イメージは `docker rmi <一時タグ>` で削除する。
+   - `docker run --rm <一時タグ> bash -c 'export PATH="$HOME/.local/bin:$PATH"; just-lsp --version'` でjust-lspが導入されPATHに乗っていることを確認する（`ENV PATH`にビルド時点で`/home/$USERNAME/.local/bin`が追加済みのため、対話シェルでなくても直接実行できるはずだが、念のため`bash -ic`でも確認する）。
+   - 確認用に作った一時イメージは `docker compose -f <配置先>/.devcontainer/compose.yaml down --rmi local` で削除する。
 
 6. **（追加要求があった場合）追加プログラムのbash補完を有効化する**
    - ユーザーから追加のプログラム導入を頼まれたら、その都度そのプログラムがbash補完に対応しているか確認し、対応していれば必ず有効化する。
    - aptパッケージの場合: `bash-completion` が導入済みであれば、パッケージが `/usr/share/bash-completion/completions/` 等に配置する補完スクリプトはインストールするだけで自動的に有効になる（追加作業は基本的に不要）。
    - 単体バイナリ導入やnpm/pip/go installなどapt以外の方法で導入する場合: そのプログラムが `<コマンド> completion bash` のようなサブコマンド／`--completion bash` オプションを持つか確認し、持っていれば生成物を配置する。配置先はインストール権限に合わせて使い分ける。
      - `Dockerfile` の `USER $USERNAME` より前（root権限）で導入するツールの場合: `RUN <コマンド> completion bash > /etc/bash_completion.d/<コマンド>`
-     - `USER $USERNAME` 切り替え後（vscodeユーザー権限）で導入するツールの場合: root権限のディレクトリに書き込めないため、`RUN mkdir -p /home/$USERNAME/.local/share/bash-completion/completions && <コマンド> completion bash > /home/$USERNAME/.local/share/bash-completion/completions/<コマンド>`（bash-completionパッケージがXDG準拠でこのディレクトリも自動的に読む）。pnpmの補完はこの形で実装済み
+     - `USER $USERNAME` 切り替え後（非rootユーザー権限）で導入するツールの場合: root権限のディレクトリに書き込めないため、`RUN mkdir -p /home/$USERNAME/.local/share/bash-completion/completions && <コマンド> completion bash > /home/$USERNAME/.local/share/bash-completion/completions/<コマンド>`（bash-completionパッケージがXDG準拠でこのディレクトリも自動的に読む）。pnpmの補完はこの形で実装済み
    - 対応方法が不明なツールは、公式ドキュメントを確認するか、ユーザーに確認してから追記する。
 
 ## 固定構成の内容（変更しない前提）
@@ -65,11 +76,13 @@ Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式�
 - ベースイメージ: `ubuntu:24.04`
 - ロケール: `ja_JP.UTF-8`（`LANG`/`LANGUAGE`/`LC_ALL` すべて設定）
 - タイムゾーン: `Asia/Tokyo`
-- 非rootユーザー `vscode`（UID/GID 1000、パスワードなしsudo）。ベースイメージに同じUID/GIDが既にある場合はリネームして再利用する（`useradd`の重複エラー回避）
+- 非rootユーザー（UID/GID 1000、パスワードなしsudo）。**ユーザー名はホストに合わせる**。`compose.yaml` が `USERNAME: ${USER:-vscode}` をビルド引数で渡し、`USER` が無い環境と素の `docker build` では `vscode` になる。`devcontainer.json` に `remoteUser` は書かず、Dockerfileの `USER` をそのまま使う（二重管理を避ける）。ホストのUIDが1000以外でも、Linuxではdevcontainerの `updateRemoteUserUID`（既定で有効）が起動時に合わせる。ホストが `root` の場合は対象外。ベースイメージに同じUID/GIDが既にある場合はリネームして再利用する（`useradd`の重複エラー回避）。sudoの設定ファイル名は固定の `devcontainer-user`（ドットを含むファイル名はsudoが読み飛ばすため）
+- **ホストの `~/.claude` と `~/.claude.json` をコンテナと共有する**（`compose.yaml` の `volumes`）。ホストに両方あることが前提で、無い環境では該当の2件と `devcontainer.json` の `initializeCommand` を削除する。Docker Desktopでは `create_host_path: false` が効かず、無いままだとホストにroot所有のディレクトリが作られるため、`initializeCommand` で起動前に存在を確認して止める（`docker compose` を直接使う場合はこの確認を通らない）
+- **Docker Composeで起動する。** `devcontainer.json` は `dockerComposeFile` / `service` / `workspaceFolder` を指定し、ビルド引数・マウントは `compose.yaml` に書く（`build` / `workspaceMount` / `mounts` はCompose利用時には使わない）。`command: sleep infinity` はコンテナを起動し続けるために必要なので外さない。サービスを追加する場合も `compose.yaml` に書く
 - 導入パッケージ: `locales` `tzdata` `sudo` `git` `curl` `ca-certificates` `bash-completion` `vim` `less` `jq` `iputils-ping` `iproute2` `python3` `python3-venv` `python3-pip`（すべて必須。`iputils-ping` は `ping`、`iproute2` は `ip`・`ss` を提供するネットワーク診断用。ビルドツールチェーン（`build-essential`）はこのスキルの対象外なので含めない。必要な場合は配置後の`Dockerfile`にユーザー自身が追記する。`bash-completion` を外さない）
 - **Dockerfileはマルチステージ構成。** `just-bin` / `just-lsp-bin`（取得専用）、`base`（apt・ロケール・just・非rootユーザー）、`node-tools`（pnpm・Node.js・Playwright本体）、`claude-cli`（Claude Code）の各ステージを互いに独立に並列ビルドし、`final`で`COPY --from`して組み立てる。狙いは、ツール1つの更新で他のキャッシュを無効化しないことと、取得用の作業ファイルを最終イメージに残さないこと。Playwrightのブラウザ本体は`node-tools`で入れるが、OS依存ライブラリ（apt）はステージ間でコピーできないため`final`で`playwright install-deps chromium`を実行する。Claude Codeの`~/.local/bin/claude`は`versions/`配下とのハードリンクでCOPYすると容量が二重になるため、`versions/`だけコピーしてシンボリックリンクを張り直している
 - `apt-get install` はBuildKitのキャッシュマウント（`RUN --mount=type=cache,target=/var/cache/apt` 等）でパッケージキャッシュを永続化する前提。`Dockerfile` 先頭の `# syntax=docker/dockerfile:1` は外さない。追記するRUN命令でパッケージを追加インストールする場合も、同様にキャッシュマウントを使う
-- **pnpm（`PNPM_VERSION` ARGで指定、既定12系。公式スタンドアロンインストーラで導入し、npm/nvm/corepackいずれにも依存しない）とNode.js（pnpm自身の`runtime`機能で導入・管理。`NODE_VERSION` ARGでメジャーバージョンを固定、既定26。その系列の最新版を使うため、Node.js本体の導入に限り`minimumReleaseAge`を0にする）、Playwright（Chromium、`playwright install --with-deps` によるOS依存ライブラリ込み）を標準搭載する。** Node.js/Playwrightの搭載自体は「言語ランタイムは対象外」という下記の原則に対する明示的な例外で、ブラウザ自動操作・HTML成果物のスクリーンショット確認をコンテナ内で追加導入なしに行えるようにするためのもの。ブラウザ本体は `PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright` に固定し、非rootユーザー`vscode`からも読めるようパーミッションを揃えてある
+- **pnpm（`PNPM_VERSION` ARGで指定、既定12系。公式スタンドアロンインストーラで導入し、npm/nvm/corepackいずれにも依存しない）とNode.js（pnpm自身の`runtime`機能で導入・管理。`NODE_VERSION` ARGでメジャーバージョンを固定、既定26。その系列の最新版を使うため、Node.js本体の導入に限り`minimumReleaseAge`を0にする）、Playwright（Chromium、`playwright install --with-deps` によるOS依存ライブラリ込み）を標準搭載する。** Node.js/Playwrightの搭載自体は「言語ランタイムは対象外」という下記の原則に対する明示的な例外で、ブラウザ自動操作・HTML成果物のスクリーンショット確認をコンテナ内で追加導入なしに行えるようにするためのもの。ブラウザ本体は `PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright` に固定し、非rootユーザーからも読めるようパーミッションを揃えてある
   - devcontainer内でヘッドレスブラウザとして日本語を含むページを正確に描画確認したい場合、CJKフォント（`fonts-noto-cjk`、これも標準搭載）が必要（未導入だと文字が豆腐化する）
   - Dockerのseccomp/AppArmor設定次第では`chromium.launch()`がサンドボックス絡みのエラーで失敗し`chromium.launch({ args: ['--no-sandbox'] })`が必要になる環境がある（Docker 29系・WSL2ホストでの検証では素の設定のまま成功しており、常に必要というわけではない）。Dockerfile側では解決できない実行時の制約なので、動作確認時に必ず切り分けてユーザーに伝える（手順5参照）
 - **Python3（`apt-get`導入、Ubuntu 24.04標準の3.12系）を標準搭載する。** これもNode.jsと同様に「言語ランタイムは対象外」という原則に対する明示的な例外で、コンテナ内で追加導入なしにPythonスクリプトを実行できるようにするためのもの。`python3` 本体に加え、`venv`モジュールと`pip`が別パッケージに分割されているため `python3-venv` `python3-pip` も導入する。バージョン固定やプロジェクト固有の依存管理（`uv`など）が必要な場合は、配置後の`Dockerfile`にユーザー自身が追記する

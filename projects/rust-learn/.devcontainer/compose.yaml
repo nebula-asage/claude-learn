@@ -1,0 +1,29 @@
+# devcontainer用のCompose定義（devcontainer.jsonの dockerComposeFile から参照する）
+name: rust-learn-devcontainer
+
+services:
+  devcontainer:
+    build:
+      context: .
+      args:
+        # コンテナ内のユーザー名をホストに合わせる（USERが未設定の環境ではvscode）
+        USERNAME: ${USER:-vscode}
+    volumes:
+      # 相対パスはこのファイルのあるディレクトリが基準
+      - ../../..:/workspace-root
+      # ホストのClaude Codeの認証情報・設定を共有する。ホスト側に両方あることが前提。
+      # create_host_path: false はDocker Desktopでは効かないため、
+      # 存在確認は devcontainer.json の initializeCommand で行う（docker composeを直接使う場合は通らない）
+      - type: bind
+        source: ${HOME}/.claude
+        target: /home/${USER:-vscode}/.claude
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOME}/.claude.json
+        target: /home/${USER:-vscode}/.claude.json
+        bind:
+          create_host_path: false
+    # コンテナを起動し続ける（Compose利用時はdevcontainer側で自動設定されない）
+    command: sleep infinity
+    init: true
