@@ -1,11 +1,8 @@
 {
   "name": "__CONTAINER_NAME__ (Rocky Linux 9 / ja_JP / Asia-Tokyo)",
-  "build": {
-    "dockerfile": "Dockerfile"
-  },
-  "remoteUser": "vscode",
+  "dockerComposeFile": "compose.yaml",
+  "service": "devcontainer",
   "workspaceFolder": "/workspace",
-  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
   "customizations": {
     "vscode": {
       "settings": {
