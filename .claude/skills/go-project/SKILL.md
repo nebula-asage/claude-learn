@@ -16,7 +16,7 @@ description: Go言語の練習・開発プロジェクト一式（go.mod+main.go
 - Go本体・golangci-lint はユーザーローカルに導入する。gomarkdoc・gcov2lcov・goimports は`go.mod`の`tool`ディレクティブで固定し`go tool`で実行する（sudo・`apt install golang` は使わない）
 - golangci-lint は公式 `install.sh` を使わず、GitHub Releases の tarball と checksums を自分で sha256 照合して展開する
 - golangci-lint の設定は v2 形式（`version: "2"`）
-- テスト・カバレッジは `go test` + `go tool cover`。タスクランナーは just で、`fmt`/`fmt-check`/`lint`/`test`/`generate`/`cover`/`cover-html`/`cover-lcov`/`doc`/`doc-report`/`doc-html`/`build`/`run`/`audit`/`check`/`clean` を用意する（`lint`/`test`/`cover` は先に `generate` を実行する。`doc-html` は `pnpx` を使うため pnpm が必要）
+- テスト・カバレッジは `go test` + `go tool cover`。タスクランナーは just で、`fmt`/`fmt-check`/`lint`/`test`/`generate`/`cover`/`cover-html`/`cover-lcov`/`doc`/`doc-report`/`doc-html`/`build`/`run`/`audit`/`check`/`clean` を用意する（`lint`/`test`/`cover` は先に `generate` を実行する。`doc-html` は `pnpx` を使うため pnpm が必要。`pnpx` で公開後7日未満の版を使わないための `pnpm-workspace.yaml` も配置する）
 - 依存の脆弱性検査は govulncheck（`golang.org/x/vuln`）を `go.mod` の `tool` で固定し、`go tool govulncheck` で実行する（`just audit`。Go脆弱性DBへのネットワークアクセスが必要）。Goには公開直後のバージョンを避ける機能や導入時のコード実行抑制に相当する機能が無く、govulncheck は既知の脆弱性の照合のみでその代替にはならない
 - モックは `go.uber.org/mock`（gomock）を使う。`mockgen` は `go.mod` の `tool` ディレクティブで固定し、`go tool mockgen` で実行する（グローバル導入しない）。インターフェースは利用側パッケージで定義し、`//go:generate` で `mock_*_test.go` として生成する
 - ロジックは `main` パッケージに書かず `internal/<パッケージ名>/` に分離する（revive の `exported` は `main` に効かないため）
@@ -48,6 +48,11 @@ description: Go言語の練習・開発プロジェクト一式（go.mod+main.go
    `templates/` 配下は `vscode/` を除きそのまま `<配置先>` へ1階層でコピーできる構成になっているため、
    ファイルを1つずつ Read/Write するのではなく `cp -a` で一括コピーし、そのうえでプレースホルダを含む
    ファイルだけを Edit系ツールで置換する2段構成にする。
+
+   `<配置先>` に `pnpm-workspace.yaml` が既にある場合は `cp -a` で上書きされるので、先に内容を控えておき、
+   コピー後に元の内容へ戻して `minimumReleaseAge: 10080` が無ければ追記する。
+   親ディレクトリの `pnpm-workspace.yaml` の `packages` に `<配置先>` が含まれる場合は、コピー後に `<配置先>/pnpm-workspace.yaml` を
+   削除し（残すと配置先が独立したワークスペースになる）、親のファイル側に同じ指定が無ければ追記する。
 
    ```bash
    mkdir -p "<配置先>"
