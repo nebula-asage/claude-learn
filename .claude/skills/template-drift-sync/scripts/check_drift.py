@@ -223,6 +223,39 @@ def read(path: Path) -> str | None:
         return None
 
 
+def devcontainer_owner(
+    root: Path, directory: Path, skill_dirs: list[Path], min_similarity: float
+) -> str | None:
+    """ディレクトリ内の Dockerfile から、devcontainer の由来スキルを判定する。
+
+    OS違いの devcontainer テンプレートは `compose.yaml` などがほぼ同じ内容で、
+    ファイル単体の類似度では由来を区別できないため、差が大きい Dockerfile で決める。
+
+    Args:
+        root: リポジトリルート。
+        directory: 配置先ディレクトリの相対パス。
+        skill_dirs: 判定対象のスキルディレクトリ一覧。
+        min_similarity: この類似度を下回るテンプレートは由来とみなさない。
+
+    Returns:
+        最も似ている Dockerfile テンプレートを持つスキル名。判定できなければ None。
+    """
+    deployed = directory / "Dockerfile"
+    deployed_text = read(root / deployed)
+    if deployed_text is None:
+        return None
+    best_name, best_ratio = None, min_similarity
+    for skill_dir in skill_dirs:
+        template_text = read(skill_dir / "templates" / "Dockerfile")
+        if template_text is None:
+            continue
+        expected = substitute(template_text, derive_placeholders(deployed))
+        ratio = similarity(expected, deployed_text)
+        if ratio >= best_ratio:
+            best_name, best_ratio = skill_dir.name, ratio
+    return best_name
+
+
 def main() -> int:
     """エントリポイント。
 
@@ -278,6 +311,11 @@ def main() -> int:
         return 2
 
     skill_dirs = sorted(d for d in skills_root.iterdir() if (d / "templates").is_dir())
+    # 由来の判定は --skill で絞り込んでも変わらないよう、絞り込み前の一覧で行う
+    devcontainer_skills = [
+        d for d in skill_dirs if (d / "templates" / "devcontainer.json").is_file()
+    ]
+    owners: dict[Path, str | None] = {}
     if args.skill:
         skill_dirs = [d for d in skill_dirs if d.name == args.skill]
         if not skill_dirs:
@@ -295,6 +333,7 @@ def main() -> int:
 
     for skill_dir in skill_dirs:
         templates_dir = skill_dir / "templates"
+        is_devcontainer = skill_dir in devcontainer_skills
         for template in sorted(p for p in templates_dir.rglob("*") if p.is_file()):
             rel = template.relative_to(templates_dir)
             if (
@@ -305,6 +344,11 @@ def main() -> int:
                 continue
 
             deployed_list = find_deployed(rel, candidates)
+            if is_devcontainer:
+                # `Dockerfile` 等は別用途でも使う名前なので、devcontainer の構成だけに絞る
+                deployed_list = [
+                    d for d in deployed_list if d.parent / "devcontainer.json" in candidates
+                ]
             if args.path_filter:
                 deployed_list = [d for d in deployed_list if args.path_filter in str(d)]
             if not deployed_list:
@@ -319,6 +363,13 @@ def main() -> int:
                 deployed_text = read(root / deployed)
                 if deployed_text is None:
                     continue
+                if is_devcontainer and not args.all_matches:
+                    if deployed.parent not in owners:
+                        owners[deployed.parent] = devcontainer_owner(
+                            root, deployed.parent, devcontainer_skills, args.min_similarity
+                        )
+                    if owners[deployed.parent] not in (None, skill_dir.name):
+                        continue
                 expected = substitute(template_text, derive_placeholders(deployed))
                 ratio = similarity(expected, deployed_text)
                 if ratio < args.min_similarity:
