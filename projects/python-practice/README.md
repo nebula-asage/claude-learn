@@ -67,3 +67,5 @@ just doc
 ## サプライチェーン攻撃対策
 
 `pyproject.toml` の `[tool.uv]` で `exclude-newer = "7 days"` を設定している。公開から7日未満のパッケージバージョンは解決対象から除外され、悪意あるバージョンが検知・撤回される猶予を確保する。
+
+`uvx` と `uv tool install` は `pyproject.toml` のこの設定を読まないため、`justfile` 側で `--exclude-newer "7 days"` を付けている。

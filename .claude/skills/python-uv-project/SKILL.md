@@ -14,7 +14,7 @@ description: Pythonの練習・開発プロジェクト一式（uv前提+pytest/
 - パッケージ管理・実行は uv 一本（`uv add`・`uv run`。`pip install`・`python -m venv`・`requirements.txt` は使わない）。依存は `pyproject.toml` + `uv.lock`（コミット対象）で管理する
 - Python ランタイムも `uv python install` で uv に管理させる（システムの `python3` に依存しない）
 - サプライチェーン対策として `[tool.uv] exclude-newer = "7 days"`（別の期間を指定されたら従う）
-- 依存の脆弱性検査は `pip-audit` を `uvx` で隔離実行する（`uv export --no-hashes --no-dev` の結果を渡す）。dev 依存には入れない
+- 依存の脆弱性検査は `pip-audit` を `uvx` で隔離実行する（`uv export --no-dev --no-emit-project` の結果を `--disable-pip --no-deps` で渡し、内部で `pip` を起動させない）。dev 依存には入れない。`uvx` / `uv tool` は `pyproject.toml` の `exclude-newer` を読まないため、`--exclude-newer "7 days"`（別の期間指定があれば同じ値）を付ける
 - lint・フォーマットは ruff 一本（black 等は入れない）。設定は `pyproject.toml` の `[tool.ruff.lint]`
 - テストは pytest + pytest-cov で `tests/` 配下。`[tool.pytest.ini_options]` に `testpaths = ["tests"]`・`pythonpath = ["."]` を設定する
 - docstring は ruff の `D`（`convention = "google"`、`D400`/`D401`/`D415` は無視）で強制し、引数名の不一致は `DOC`（`preview = true` が必須）で検出する。`tests/*` は `D`・`DOC` とも除外

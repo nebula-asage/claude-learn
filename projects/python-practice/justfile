@@ -56,7 +56,7 @@ doc:
 
 # 依存の脆弱性をpip-audit（uvx経由の隔離実行。プロジェクトの依存には追加しない）でOSVの脆弱性DBと照合する
 audit:
-    tmpfile=$(mktemp) && trap 'rm -f "$tmpfile"' EXIT && uv export --no-hashes --no-dev --quiet -o "$tmpfile" && uvx pip-audit -r "$tmpfile"
+    tmpfile=$(mktemp) && trap 'rm -f "$tmpfile"' EXIT && uv export --no-dev --no-emit-project --quiet -o "$tmpfile" && uvx --exclude-newer "7 days" pip-audit --disable-pip --no-deps -r "$tmpfile"
 
 # カバレッジ・ドキュメント生成物を削除する
 clean:

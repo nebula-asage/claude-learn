@@ -64,7 +64,7 @@ just report
 just install-completion
 ```
 
-内部では `uv tool install --editable .`（`~/.local/bin/claude-token-monitor` を作成。`--editable`なので`main.py`編集後に再インストール不要）と、生成された`claude-token-monitor`コマンド向け補完の`~/.bashrc`への登録（`eval "$(<uv toolのvenv>/bin/register-python-argcomplete claude-token-monitor)"`の追記。既に追記済みなら重複させない）を行う。`register-python-argcomplete`は依存の`argcomplete`と一緒にuv tool専用のvenvへ入る一方でPATHには載らないため、`uv tool dir`から解決した絶対パスで登録する（PATH上の名前で呼ぶと、システムに`python3-argcomplete`が無い環境で`sudo apt install python3-argcomplete`を促される）。以前のバージョンが追記したPATH依存の行は再実行時に自動で置き換わる。登録後は `source ~/.bashrc` するか、シェルを開き直せば補完が効くようになる。
+内部では `uv tool install --exclude-newer "7 days" --editable .`（`~/.local/bin/claude-token-monitor` を作成。`--editable`なので`main.py`編集後に再インストール不要）と、生成された`claude-token-monitor`コマンド向け補完の`~/.bashrc`への登録（`eval "$(<uv toolのvenv>/bin/register-python-argcomplete claude-token-monitor)"`の追記。既に追記済みなら重複させない）を行う。`register-python-argcomplete`は依存の`argcomplete`と一緒にuv tool専用のvenvへ入る一方でPATHには載らないため、`uv tool dir`から解決した絶対パスで登録する（PATH上の名前で呼ぶと、システムに`python3-argcomplete`が無い環境で`sudo apt install python3-argcomplete`を促される）。以前のバージョンが追記したPATH依存の行は再実行時に自動で置き換わる。登録後は `source ~/.bashrc` するか、シェルを開き直せば補完が効くようになる。
 
 以後は`claude-token-monitor watch`/`claude-token-monitor report`のようにコンソールスクリプト経由で実行すればTab補完が効く（`just watch`/`just report`や`uv run main.py ...`は従来どおり補完なしで使える。どちらの呼び方でも動作は同じ）。
 
@@ -131,10 +131,12 @@ just doc
 just audit
 ```
 
-`pip-audit` はプロジェクトの依存（`uv add --dev`）には加えていない。`pip-audit` 自身が持つ依存（`requests`等）がプロジェクト本体の依存解決に巻き込まれてバージョン競合を起こしうるため、`uvx pip-audit`（隔離された使い捨て環境での実行）に、ロック済み依存を一時的に書き出したファイルを渡す形で検査する。プロジェクトの `.venv` には一切触れない。ネットワークアクセス（PyPI JSON APIへの問い合わせ）が必要。
+`pip-audit` はプロジェクトの依存（`uv add --dev`）には加えていない。`pip-audit` 自身が持つ依存（`requests`等）がプロジェクト本体の依存解決に巻き込まれてバージョン競合を起こしうるため、`uvx pip-audit`（隔離された使い捨て環境での実行）に、ロック済み依存を一時的に書き出したファイルを渡す形で検査する。`--disable-pip --no-deps` は、`pip-audit` が内部で `pip` を起動して公開直後の `pip` などを取得するのを防ぐためのもの。プロジェクトの `.venv` には一切触れない。ネットワークアクセス（PyPI JSON APIへの問い合わせ）が必要。
 
 ## サプライチェーン攻撃対策
 
 `pyproject.toml` の `[tool.uv]` で `exclude-newer = "7 days"` を設定している。公開から7日未満のパッケージバージョンは解決対象から除外され、悪意あるバージョンが検知・撤回される猶予を確保する。
+
+`uvx` と `uv tool install` は `pyproject.toml` のこの設定を読まないため、`justfile` 側で `--exclude-newer "7 days"` を付けている。
 
 これは「まだ誰も気づいていない攻撃を待ち時間でやり過ごす」対策であり、「既に報告済みの脆弱性と照合する」上記の `pip-audit` とは目的が異なる。片方がもう片方の代替にはならないため両方を入れている。
