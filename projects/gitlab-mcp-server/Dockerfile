@@ -3,7 +3,7 @@
 # 軽量なランタイムイメージ（node:slim）を使う。
 
 # ---- builder: TypeScript をビルドする ----
-FROM node:24-bookworm-slim AS builder
+FROM node:26-bookworm-slim AS builder
 ARG PNPM_VERSION=12.4.2
 WORKDIR /app
 
@@ -18,7 +18,7 @@ COPY src ./src
 RUN pnpm run build
 
 # ---- runtime: 本番実行用の最小構成 ----
-FROM node:24-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 ARG PNPM_VERSION=12.4.2
 ENV NODE_ENV=production
 WORKDIR /app

@@ -79,4 +79,4 @@ cd test-env
 - `.env.test` と発行されるPAT、および `mcp-e2e-member` ユーザーの固定パスワードはローカル検証専用の固定値。**実際のGitLabに対しては絶対に使わない**こと
 - `.env.test` は `.gitignore` で除外されている（コミットしないこと）
 - GitLab Runnerの docker executor はホストの `/var/run/docker.sock` をマウントする。これはホストへの実質root相当のアクセスを与えるため、この test-env に限定した構成であることを理解した上で使うこと
-- `docker-compose.yml` の GitLab CE イメージタグは `latest` ではなく固定バージョンを使っている。更新する場合は明示的にタグを変更すること
+- `docker-compose.yml` の GitLab CE と GitLab Runner のイメージタグは `latest` ではなく固定バージョンを使っている。更新する場合は、両方のメジャー・マイナー版を揃えて明示的にタグを変更すること

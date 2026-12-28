@@ -36,7 +36,7 @@ services:
       start_period: 300s
 
   runner:
-    image: gitlab/gitlab-runner:latest
+    image: gitlab/gitlab-runner:v17.5.5
     restart: unless-stopped
     # GitLab CEは初回起動時にPostgreSQL/Redis/Gitalyの初期化順序で一時的に再起動することがあり、
     # depends_on: condition: service_healthy を使うと `docker compose up -d` がその一時的な
