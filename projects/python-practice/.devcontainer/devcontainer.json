@@ -2,8 +2,8 @@
   "name": "python-practice (Ubuntu 24.04 / ja_JP / Asia-Tokyo)",
   "dockerComposeFile": "compose.yaml",
   "service": "devcontainer",
-  // ホスト側で起動前に実行する。マウント元が無いままだとroot所有のディレクトリが作られるため、ここで止める
-  "initializeCommand": "test -d \"$HOME/.claude\" && test -f \"$HOME/.claude.json\" || { echo \"ホストに ~/.claude と ~/.claude.json が必要です\" >&2; exit 1; }",
+  // ホスト側で起動前に実行する。マウント元の用意と、ビルドに渡すユーザー情報(.env)の生成を行う
+  "initializeCommand": ["bash", "${localWorkspaceFolder}/.devcontainer/initialize-command.sh"],
   "workspaceFolder": "/workspace-root/projects/python-practice",
   "customizations": {
     "vscode": {

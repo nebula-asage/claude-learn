@@ -6,11 +6,27 @@ services:
     build:
       context: .
       args:
-        # コンテナ内のユーザー名をホストに合わせる（USERが未設定の環境ではvscode）
-        USERNAME: ${USER:-vscode}
+        # コンテナ内のユーザー名・UID・GIDをホストに合わせる。値は initialize-command.sh が
+        # このディレクトリの .env に書き出す（.envが無い場合は vscode / 1000 / 1000）
+        USERNAME: ${DEVCONTAINER_USERNAME:-vscode}
+        USER_UID: ${DEVCONTAINER_UID:-1000}
+        USER_GID: ${DEVCONTAINER_GID:-1000}
     volumes:
       # 相対パスはこのファイルのあるディレクトリが基準
       - ..:/workspace
+      # ホストのClaude Codeの認証情報・設定を共有する。
+      # create_host_path: false はDocker Desktopでは効かないため、無い場合は initialize-command.sh が
+      # 起動前に作る（docker composeを直接使う場合は通らないので、先に手で実行する）
+      - type: bind
+        source: ${HOME}/.claude
+        target: /home/${DEVCONTAINER_USERNAME:-vscode}/.claude
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HOME}/.claude.json
+        target: /home/${DEVCONTAINER_USERNAME:-vscode}/.claude.json
+        bind:
+          create_host_path: false
     # コンテナを起動し続ける（Compose利用時はdevcontainer側で自動設定されない）
     command: sleep infinity
     init: true

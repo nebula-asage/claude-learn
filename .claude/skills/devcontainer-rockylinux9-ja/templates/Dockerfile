@@ -145,6 +145,14 @@ RUN sudo mkdir -p "$PLAYWRIGHT_BROWSERS_PATH" \
     && pnpm dlx playwright install chromium \
     && sudo chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"
 
+# ---- Claude Code CLI 導入ステージ ----
+# 公式ネイティブインストーラを使う（Node.jsに依存せず、$HOME配下にsudo不要で導入される。
+# チェックサム検証込み。CLI自身が自動更新する設計のため、Dockerfileではバージョン固定しない）
+FROM base AS claude-cli
+ARG USERNAME=vscode
+USER $USERNAME
+RUN curl -fsSL https://claude.ai/install.sh | bash
+
 # ---- 最終ステージ ----
 # baseに各ステージの成果物をコピーして組み立てる
 FROM base AS final
@@ -176,6 +184,14 @@ COPY --from=node-tools --chown=$USERNAME:$USER_GID /home/$USERNAME/.local/share/
 COPY --from=node-tools --chown=$USERNAME:$USER_GID /home/$USERNAME/.local/share/bash-completion /home/$USERNAME/.local/share/bash-completion
 COPY --from=node-tools --chown=$USERNAME:$USER_GID /home/$USERNAME/.config/pnpm /home/$USERNAME/.config/pnpm
 COPY --from=node-tools /opt/ms-playwright /opt/ms-playwright
+
+# Claude Code CLI
+# ~/.local/bin/claude は ~/.local/share/claude/versions/<ver> とのハードリンクだが、COPYではハードリンクが
+# 保持されず約250MBが二重になるため、実体(versions/)だけコピーしてシンボリックリンクを張り直す
+COPY --from=claude-cli --chown=$USERNAME:$USER_GID /home/$USERNAME/.local/share/claude /home/$USERNAME/.local/share/claude
+RUN mkdir -p /home/$USERNAME/.local/bin \
+    && ln -s "$(ls -d /home/$USERNAME/.local/share/claude/versions/* | head -n 1)" /home/$USERNAME/.local/bin/claude \
+    && chown -h $USERNAME:$USER_GID /home/$USERNAME/.local/bin /home/$USERNAME/.local/bin/claude
 
 # just-lsp
 COPY --from=just-lsp-bin --chown=$USERNAME:$USER_GID /tmp/dl/just-lsp /home/$USERNAME/.local/bin/just-lsp

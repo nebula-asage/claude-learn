@@ -2,6 +2,8 @@
   "name": "__CONTAINER_NAME__ (Rocky Linux 9 / ja_JP / Asia-Tokyo)",
   "dockerComposeFile": "compose.yaml",
   "service": "devcontainer",
+  // ホスト側で起動前に実行する。マウント元の用意と、ビルドに渡すユーザー情報(.env)の生成を行う
+  "initializeCommand": ["bash", "${localWorkspaceFolder}/.devcontainer/initialize-command.sh"],
   "workspaceFolder": "/workspace",
   "customizations": {
     "vscode": {

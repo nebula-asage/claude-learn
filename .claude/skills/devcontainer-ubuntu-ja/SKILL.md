@@ -5,7 +5,7 @@ description: Ubuntu 24.04ベース・ロケール日本語(ja_JP.UTF-8)・タイ
 
 # devcontainer-ubuntu-ja
 
-Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式（`Dockerfile` + `compose.yaml` + `devcontainer.json`。Docker Composeで起動する）を配置するスキル。このリポジトリのルートで一度検証済みの構成をテンプレート化したもので、他OS・他ロケールへの一般化は行わない。
+Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式（`Dockerfile` + `compose.yaml` + `devcontainer.json` + `initialize-command.sh` + `.gitignore`。Docker Composeで起動する）を配置するスキル。このリポジトリのルートで一度検証済みの構成をテンプレート化したもので、他OS・他ロケールへの一般化は行わない。
 
 ## 手順
 
@@ -18,6 +18,8 @@ Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式�
    - `.claude/skills/devcontainer-ubuntu-ja/templates/Dockerfile` → `<配置先>/.devcontainer/Dockerfile`
    - `.claude/skills/devcontainer-ubuntu-ja/templates/compose.yaml` → `<配置先>/.devcontainer/compose.yaml`
    - `.claude/skills/devcontainer-ubuntu-ja/templates/devcontainer.json` → `<配置先>/.devcontainer/devcontainer.json`
+   - `.claude/skills/devcontainer-ubuntu-ja/templates/initialize-command.sh` → `<配置先>/.devcontainer/initialize-command.sh`
+   - `.claude/skills/devcontainer-ubuntu-ja/templates/.gitignore` → `<配置先>/.devcontainer/.gitignore`（`.env` をコミットしないため）
 
 3. **`devcontainer.json` と `compose.yaml` の `name` を調整する**
    - 両ファイルの `__CONTAINER_NAME__` を配置先ディレクトリ名（リポジトリルートなら親ディレクトリ名、`projects/<name>/` ならそのプロジェクト名）に置き換える。
@@ -43,8 +45,9 @@ Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式�
      `compose.yaml` の相対パスは `compose.yaml` のあるディレクトリ（`projects/<name>/.devcontainer/`）が基準なので、リポジトリルートまでは `../../..` になる。
 
 5. **動作確認する**
+   - 最初に `bash <配置先>/.devcontainer/initialize-command.sh` を実行し、`<配置先>/.devcontainer/.env` が生成されることを確認する（`docker compose` を直接使う場合、`initializeCommand` は実行されないため）。
    - `docker compose -f <配置先>/.devcontainer/compose.yaml build` でビルドできることを確認する。以降の `<一時タグ>` はこのイメージ（`<name>-devcontainer-devcontainer`）を指す。
-   - `docker compose -f <配置先>/.devcontainer/compose.yaml run --rm devcontainer bash -c 'whoami; echo $HOME; sudo whoami'` を実行し、ホストと同じユーザー名・`/home/<ユーザー名>`・`root` が出ることを確認する。
+   - `docker compose -f <配置先>/.devcontainer/compose.yaml run --rm devcontainer bash -c 'whoami; echo $HOME; sudo whoami'` を実行し、ホストと同じユーザー名・`/home/<ユーザー名>`・`root` が出ることを確認する。`id` でUID/GIDもホストと同じことを確認する。
    - `docker run --rm <一時タグ> bash -c 'date; locale; sudo whoami'` を実行し、日本語日時表示・`LANG=ja_JP.UTF-8`・`Asia/Tokyo`・sudo権限が機能していることを確認する。
    - `docker run --rm <一時タグ> bash -ic '_completion_loader git 2>/dev/null; complete -p git'` などでbash補完が有効になっていることも確認する（bash-completionは動的ロード方式のため、`type _git` は実際に補完を試みるまで関数が定義されず誤ってNG判定になる。`_completion_loader` で明示的にロードしてから `complete -p` で登録有無を見るのが確実）。
    - `docker compose -f <配置先>/.devcontainer/compose.yaml run --rm -w <workspaceFolder> devcontainer git status` を実行し、`fatal: not a git repository` にならないことを確認する（特にプロジェクト配下に置く場合は必須）。
@@ -76,8 +79,8 @@ Ubuntu 24.04 / `ja_JP.UTF-8` / `Asia/Tokyo` 固定構成の devcontainer 一式�
 - ベースイメージ: `ubuntu:24.04`
 - ロケール: `ja_JP.UTF-8`（`LANG`/`LANGUAGE`/`LC_ALL` すべて設定）
 - タイムゾーン: `Asia/Tokyo`
-- 非rootユーザー（UID/GID 1000、パスワードなしsudo）。**ユーザー名はホストに合わせる**。`compose.yaml` が `USERNAME: ${USER:-vscode}` をビルド引数で渡し、`USER` が無い環境と素の `docker build` では `vscode` になる。`devcontainer.json` に `remoteUser` は書かず、Dockerfileの `USER` をそのまま使う（二重管理を避ける）。ホストのUIDが1000以外でも、Linuxではdevcontainerの `updateRemoteUserUID`（既定で有効）が起動時に合わせる。ホストが `root` の場合は対象外。ベースイメージに同じUID/GIDが既にある場合はリネームして再利用する（`useradd`の重複エラー回避）。sudoの設定ファイル名は固定の `devcontainer-user`（ドットを含むファイル名はsudoが読み飛ばすため）
-- **ホストの `~/.claude` と `~/.claude.json` をコンテナと共有する**（`compose.yaml` の `volumes`）。ホストに両方あることが前提で、無い環境では該当の2件と `devcontainer.json` の `initializeCommand` を削除する。Docker Desktopでは `create_host_path: false` が効かず、無いままだとホストにroot所有のディレクトリが作られるため、`initializeCommand` で起動前に存在を確認して止める（`docker compose` を直接使う場合はこの確認を通らない）
+- 非rootユーザー（パスワードなしsudo）。**ユーザー名・UID・GIDはホストに合わせる**。`initialize-command.sh` が `.devcontainer/.env` に `DEVCONTAINER_USERNAME` / `DEVCONTAINER_UID` / `DEVCONTAINER_GID` を書き出し、`compose.yaml` がビルド引数として渡す。`.env` が無い場合と素の `docker build` では `vscode` / 1000 / 1000 になる。既にあるキーは上書きしないので、取り直すときは `.env` を削除してリビルドする。キーに `DEVCONTAINER_` を付けるのは、シェルの環境変数が `.env` より優先されるため。`devcontainer.json` に `remoteUser` は書かず、Dockerfileの `USER` をそのまま使う（二重管理を避ける）。ホストが `root` の場合は対象外。ベースイメージに同じUID/GIDが既にある場合はリネームして再利用する（`useradd`の重複エラー回避）。sudoの設定ファイル名は固定の `devcontainer-user`（ドットを含むファイル名はsudoが読み飛ばすため）
+- **ホストの `~/.claude` と `~/.claude.json` をコンテナと共有する**（`compose.yaml` の `volumes`）。無い場合は `initialize-command.sh` が起動前に空のディレクトリと `{}` だけのファイルを作る（Docker Desktopでは `create_host_path: false` が効かず、無いままだとroot所有のディレクトリが作られるため）。共有しない場合は `compose.yaml` の該当2件と、スクリプトのマウント元を用意する部分を削除する（`.env` の生成は残す）
 - **Docker Composeで起動する。** `devcontainer.json` は `dockerComposeFile` / `service` / `workspaceFolder` を指定し、ビルド引数・マウントは `compose.yaml` に書く（`build` / `workspaceMount` / `mounts` はCompose利用時には使わない）。`command: sleep infinity` はコンテナを起動し続けるために必要なので外さない。サービスを追加する場合も `compose.yaml` に書く
 - 導入パッケージ: `locales` `tzdata` `sudo` `git` `curl` `ca-certificates` `bash-completion` `vim` `less` `jq` `iputils-ping` `iproute2` `python3` `python3-venv` `python3-pip`（すべて必須。`iputils-ping` は `ping`、`iproute2` は `ip`・`ss` を提供するネットワーク診断用。ビルドツールチェーン（`build-essential`）はこのスキルの対象外なので含めない。必要な場合は配置後の`Dockerfile`にユーザー自身が追記する。`bash-completion` を外さない）
 - **Dockerfileはマルチステージ構成。** `just-bin` / `just-lsp-bin`（取得専用）、`base`（apt・ロケール・just・非rootユーザー）、`node-tools`（pnpm・Node.js・Playwright本体）、`claude-cli`（Claude Code）の各ステージを互いに独立に並列ビルドし、`final`で`COPY --from`して組み立てる。狙いは、ツール1つの更新で他のキャッシュを無効化しないことと、取得用の作業ファイルを最終イメージに残さないこと。Playwrightのブラウザ本体は`node-tools`で入れるが、OS依存ライブラリ（apt）はステージ間でコピーできないため`final`で`playwright install-deps chromium`を実行する。Claude Codeの`~/.local/bin/claude`は`versions/`配下とのハードリンクでCOPYすると容量が二重になるため、`versions/`だけコピーしてシンボリックリンクを張り直している

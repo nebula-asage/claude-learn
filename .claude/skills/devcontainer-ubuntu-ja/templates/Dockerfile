@@ -84,7 +84,11 @@ ARG USER_GID=$USER_UID
 # 非rootユーザーを作成し、パスワードなしでsudoを使えるようにする
 # （sudoはドットを含む名前のsudoers.d内ファイルを読み飛ばすため、ファイル名はユーザー名にしない）
 # （ベースイメージに同じUID/GIDが既に存在する場合はそれを再利用する）
-RUN if getent group $USER_GID >/dev/null; then \
+# （ホストのユーザー名がubuntuでUID/GIDが違う場合は、ベースイメージのubuntuユーザーと衝突するので先に削除する）
+RUN if [ "$USERNAME" = ubuntu ] && [ "$(id -u ubuntu):$(id -g ubuntu)" != "$USER_UID:$USER_GID" ]; then \
+        userdel -r ubuntu; \
+    fi \
+    && if getent group $USER_GID >/dev/null; then \
         groupmod -n $USERNAME $(getent group $USER_GID | cut -d: -f1); \
     else \
         groupadd --gid $USER_GID $USERNAME; \
