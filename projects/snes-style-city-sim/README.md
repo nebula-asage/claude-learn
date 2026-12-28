@@ -13,7 +13,17 @@
 
 ## 実行方法
 
-前提: nvm で導入した Node.js と pnpm 10 系。
+pnpmが未導入の場合は[公式スタンドアロンインストーラー](https://pnpm.io/ja/installation#on-posix-systems)で導入する（npm・nvm・corepackには依存しない）。
+
+```bash
+curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=12 sh -
+```
+
+Node.jsランタイムもdistroのパッケージやnvmではなく、pnpm自身の`runtime`機能で導入・管理する。
+
+```bash
+pnpm runtime set node lts -g
+```
 
 ```bash
 pnpm install
