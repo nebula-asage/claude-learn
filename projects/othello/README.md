@@ -8,8 +8,20 @@ React(UI) + Tauri(デスクトップアプリ化)で作ったオセロ(リバー
 
 ## 前提環境
 
-- Node.js: nvmで導入(`nvm install --lts`)
-- パッケージマネージャ: pnpm(`npm install -g pnpm@^10`。corepackは使わない)
+pnpmが未導入の場合は[公式スタンドアロンインストーラー](https://pnpm.io/ja/installation#on-posix-systems)で導入する（npm・nvm・corepackには依存しない）。
+
+```bash
+curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=12 sh -
+```
+
+Node.jsランタイムもdistroのパッケージやnvmではなく、pnpm自身の`runtime`機能で導入・管理する。
+
+```bash
+pnpm runtime set node lts -g
+```
+
+あわせて以下が必要。
+
 - Rust: [rustup](https://rustup.rs/)で導入
 - Tauriのシステム依存(Linux/Ubuntu):
 

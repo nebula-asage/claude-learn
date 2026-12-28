@@ -48,7 +48,7 @@ fmt-check:
     pnpm run format:check
 
 # cspellでスペルチェックする
-spellcheck:
+cspell:
     pnpm run spellcheck
 
 # vitestでテストを実行する
