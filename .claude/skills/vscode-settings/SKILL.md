@@ -1,6 +1,6 @@
 ---
 name: vscode-settings
-description: リポジトリやprojects/<name>/配下に、VS Code用の`.vscode/settings.json`（おすすめ設定）・`.vscode/extensions.json`（おすすめ拡張機能）、`cspell.json`（スペルチェック設定）、markdownlint-cli2の設定（`.markdownlint.jsonc`/`.markdownlint-cli2.jsonc`）、`justfile`の`cspell`/`markdownlint`レシピを配置・更新するときに使う。「VS Codeの環境を作って」「VS Codeのおすすめ設定/拡張機能を追加して」「.vscodeディレクトリを作って」「cspellの設定ファイル作って」「スペルチェックの設定を入れて」「markdownlintを導入して」など、これらの設定を新規作成・更新したい場合は必ずこのスキルを使うこと。devcontainer環境での拡張機能の書き先、設定ファイルの置き場所、既存justfileへの追記マージといった注意点は本文の手順に従う。
+description: リポジトリやprojects/<name>/配下に、VS Code用の`.vscode/settings.json`（おすすめ設定）・`.vscode/extensions.json`（おすすめ拡張機能）、`cspell.json`（スペルチェック設定）、markdownlint-cli2の設定（`.markdownlint.jsonc`/`.markdownlint-cli2.jsonc`）、`justfile`の`cspell`/`markdownlint`レシピ、`pnpx`の公開後7日制限（`pnpm-workspace.yaml`）を配置・更新するときに使う。「VS Codeの環境を作って」「VS Codeのおすすめ設定/拡張機能を追加して」「.vscodeディレクトリを作って」「cspellの設定ファイル作って」「スペルチェックの設定を入れて」「markdownlintを導入して」など、これらの設定を新規作成・更新したい場合は必ずこのスキルを使うこと。devcontainer環境での拡張機能の書き先、設定ファイルの置き場所、既存justfileへの追記マージといった注意点は本文の手順に従う。
 ---
 
 # vscode-settings
@@ -53,19 +53,25 @@ description: リポジトリやprojects/<name>/配下に、VS Code用の`.vscode
    - `<配置先>/justfile`が既に存在する場合（言語別のプロジェクトスキルが配置済みの場合を含む）: 上書きせず、テンプレートの`cspell`・`markdownlint`レシピだけを既存ファイルに追記マージする。追記前に既存ファイルに同名のレシピが無いことを確認し、あれば上書きせずユーザーに確認する。
    - このスキルが配置する`justfile`のレシピは`cspell`（スペルチェック実行）・`markdownlint`（Markdown lint実行）のみに限定する。`fmt`/`lint`/`test`等のタスクランナーとしての用途は言語別のプロジェクトスキルの対象であり、このスキルの対象外。
 
-8. **内容を確認する**
+8. **`pnpm-workspace.yaml`（`pnpx`の公開後7日制限）を配置する**
+   - `<配置先>/pnpm-workspace.yaml`が存在しない場合: `.claude/skills/vscode-settings/templates/pnpm-workspace.yaml` → `<配置先>/pnpm-workspace.yaml`（置換不要）。pnpmを使わない言語のプロジェクトにも置く。
+   - 既に存在する場合: 上書きしない。`minimumReleaseAge`が無ければ追記し、`10080`未満の値があればユーザーに確認する。
+   - 親ディレクトリの`pnpm-workspace.yaml`の`packages`に配置先が含まれる場合は、配置先には置かない（置くと配置先が独立したワークスペースになる）。代わりに親のファイルに`minimumReleaseAge: 10080`が無ければ追記する。
+   - 理由: この指定が無いディレクトリの`pnpx`には、pnpmの既定値（1日）しか適用されない。
+
+9. **内容を確認する**
    - `settings.json`/`extensions.json`/`cspell.json`/`.markdownlint.jsonc`/`.markdownlint-cli2.jsonc`はいずれもJSONC（コメント付きJSON）として解釈されるファイルで、標準の`jq`ではコメント行があると構文エラーになる。値部分に`//`を含む文字列が無いことを確認したうえで、`sed 's|//.*||' <ファイル> | jq .`のようにコメントを取り除いてから`jq`にかける、または目視でカンマ・かっこの対応を確認する。
      - `cspell.json`の`$schema`はURL（`https://...`）で`//`を含むため、このsedトリックはそのままでは使えない（`https:`の後ろが切れて構文エラーになる）。`cspell.json`は下記の`just cspell`実行による確認で十分なので、無理にjqへ通さなくてよい。
    - devcontainer環境の場合、`devcontainer.json`はもともとコメント無しのJSONだったなら引き続き`jq . <配置先>/.devcontainer/devcontainer.json`でそのまま検証できる。`customizations.vscode`に`settings`と`extensions`の両方が残っていることも確認する。
    - `cspell.json`は`<配置先>`で`just cspell`（`just`が無い環境では直接`pnpx cspell --no-progress .`）を実行し、`Issues found: 0`になることまで確認する（未知語が残ったまま完了にしない）。
    - `.markdownlint.jsonc`/`.markdownlint-cli2.jsonc`は`<配置先>`で`just markdownlint`（`just`が無い環境では直接`pnpx markdownlint-cli2 "**/*.md"`）を実行し、指摘が残っていないことまで確認する（指摘を残したまま完了にしない）。
 
-9. **ユーザー設定（拡張機能の自動アップデート）を確認する**
-   - `extensions.autoUpdate`と`extensions.autoUpdateDelay`はVS Code 1.125以降の設定で、どちらもAPPLICATIONスコープ（ソース上「デフォルトプロファイルのユーザー設定でのみ設定可能」）。そのため`.vscode/settings.json`や`devcontainer.json`の`customizations.vscode.settings`（リモート側のMachine設定に書かれる）に書いても無視される。**テンプレートや配置先には入れない**。
-   - 代わりにホスト側のVS Codeのユーザー設定`settings.json`に次の2つが入っているか確認し、無ければ追記する（サプライチェーン攻撃対策の「リリース直後のバージョンを使わない（猶予7日）」を拡張機能にも適用するもの）。
-     - `"extensions.autoUpdate": "on"`
-     - `"extensions.autoUpdateDelay": 168`（単位は時間。168時間=7日。既定値は12）
-   - 場所の例: WSL2上でWindowsのVS Codeを使う場合は`/mnt/c/Users/<ユーザー名>/AppData/Roaming/Code/User/settings.json`、Linuxネイティブなら`~/.config/Code/User/settings.json`。ホスト環境に残る変更なので、書き換える前にユーザーへ確認する。
+10. **ユーザー設定（拡張機能の自動アップデート）を確認する**
+    - `extensions.autoUpdate`と`extensions.autoUpdateDelay`はVS Code 1.125以降の設定で、どちらもAPPLICATIONスコープ（ソース上「デフォルトプロファイルのユーザー設定でのみ設定可能」）。そのため`.vscode/settings.json`や`devcontainer.json`の`customizations.vscode.settings`（リモート側のMachine設定に書かれる）に書いても無視される。**テンプレートや配置先には入れない**。
+    - 代わりにホスト側のVS Codeのユーザー設定`settings.json`に次の2つが入っているか確認し、無ければ追記する（サプライチェーン攻撃対策の「リリース直後のバージョンを使わない（猶予7日）」を拡張機能にも適用するもの）。
+      - `"extensions.autoUpdate": "on"`
+      - `"extensions.autoUpdateDelay": 168`（単位は時間。168時間=7日。既定値は12）
+    - 場所の例: WSL2上でWindowsのVS Codeを使う場合は`/mnt/c/Users/<ユーザー名>/AppData/Roaming/Code/User/settings.json`、Linuxネイティブなら`~/.config/Code/User/settings.json`。ホスト環境に残る変更なので、書き換える前にユーザーへ確認する。
 
 ## おすすめ設定・拡張機能・スペルチェック設定の内容（特定言語に依存しない共通項目のみ）
 
@@ -75,11 +81,12 @@ description: リポジトリやprojects/<name>/配下に、VS Code用の`.vscode
 - `.markdownlint.jsonc`: markdownlint-cli2とVS Code拡張`davidanson.vscode-markdownlint`が共有するルール設定ファイル。`"default": true`（既定ルールセットそのまま）で配置し、ルールの無効化は手順6の通り配置先で実際にlintを実行した結果を見てから、理由をコメントに添えて追記する。
 - `.markdownlint-cli2.jsonc`: markdownlint-cli2専用の設定ファイル。検査対象glob（`**/*.md`）と、`ignores`（ビルド生成物・依存パッケージ・キャッシュ配下の除外。`node_modules`/`dist`/`build`/`target`/`coverage`/`.venv`/`docs/api`等）と、`.gitignore`に載せた生成物も除外する`"gitignore": true`を持つ。ルール設定(`config`)はここには書かず、同じディレクトリの`.markdownlint.jsonc`が自動的に検出・適用される。
 - `justfile`: `cspell`（スペルチェック実行）・`markdownlint`（Markdown lint実行）の2レシピだけを持つ薄いラッパー（それぞれ`pnpx cspell --no-progress .`・`pnpx markdownlint-cli2 "**/*.md"`を実行するだけ）。他言語別スキルの`justfile`（fmt/lint/test等の一式）とは役割が異なり、このスキルは横断的な検査の実行手段を揃えるためだけに追加する。
+- `pnpm-workspace.yaml`: `minimumReleaseAge: 10080`だけを持つ。上の2レシピが使う`pnpx`に、公開から7日未満のバージョンを使わせない。
 - 各設定・拡張機能にはJSONCのコメントで採用理由を書いてある。ユーザーから追加・削除の要望があれば都度応じてよいが、特定言語に依存する項目を追加する場合は必ずコメントを添え、範囲がこのスキルの「共通項目限定」という前提から外れないか確認する。
 
 ## このスキルの対象外
 
-- `extensions.autoUpdate`/`extensions.autoUpdateDelay`を`.vscode/settings.json`やテンプレートへ入れること（APPLICATIONスコープのため効かない。手順9の通りユーザー設定で扱う）。
+- `extensions.autoUpdate`/`extensions.autoUpdateDelay`を`.vscode/settings.json`やテンプレートへ入れること（APPLICATIONスコープのため効かない。手順10の通りユーザー設定で扱う）。
 - devcontainer環境そのものの構築（`Dockerfile`・`devcontainer.json`の新規作成）は対象外。既に存在する`devcontainer.json`への追記のみを行う。
 - 言語ごとのプロジェクト一式（lint/test/ドキュメンテーション環境）の構築は対象外。特定言語のフォーマッタ・リンター設定が必要な場合は、各プロジェクト側の設定で対応する。このスキルが配置する`justfile`も`cspell`/`markdownlint`レシピ限定で、`fmt`/`lint`/`test`等のタスクランナー機能を追加することは対象外。
 - `cspell.json`・`.markdownlint.jsonc`・`.markdownlint-cli2.jsonc`をプロジェクトのpackage.json（や同等のビルド設定）に恒久的に組み込むこと（devDependency化・専用スクリプトの追加・Git hooksでの強制等）は対象外。このスキルは設定ファイルの配置とVS Code拡張機能上での動作確認までを担当し、CIやコミット時に強制する仕組みが要る場合は各プロジェクト側で対応する。

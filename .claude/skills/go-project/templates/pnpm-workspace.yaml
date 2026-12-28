@@ -1,0 +1,3 @@
+# サプライチェーン攻撃対策（justfileの pnpx レシピや、このディレクトリで手で実行する pnpx に適用される）
+# minimumReleaseAge: 公開から7日間（10080分）は新しいバージョンを使わない
+minimumReleaseAge: 10080
