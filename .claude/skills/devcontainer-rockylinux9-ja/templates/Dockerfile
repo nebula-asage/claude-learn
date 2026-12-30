@@ -54,6 +54,8 @@ RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked \
     vim \
     less \
     jq \
+    iputils \
+    iproute \
     tar \
     libatomic \
     python3 \
