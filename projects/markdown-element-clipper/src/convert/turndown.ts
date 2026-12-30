@@ -32,6 +32,13 @@ export function createTurndownService(): TurndownService {
     replacement: (content) => content,
   });
 
+  // 表示テキストがリンク先URLそのものなら、[url](url) にせず表示テキストだけを出力する。
+  // 対象はhttp(s)のみなので、safeLinkが扱うリンクとは重ならない。
+  service.addRule("bareUrlLink", {
+    filter: (node) => node.nodeName === "A" && isBareUrlLink(node as HTMLAnchorElement),
+    replacement: (_content, node) => (node.textContent ?? "").trim(),
+  });
+
   service.addRule("imageWithoutSrc", {
     filter: (node) => node.nodeName === "IMG" && !(node as HTMLImageElement).getAttribute("src"),
     replacement: () => "",
@@ -45,6 +52,18 @@ function isSafeHref(anchor: HTMLAnchorElement): boolean {
   if (!href || href.trim() === "") return false;
   if (href.trim().toLowerCase().startsWith("javascript:")) return false;
   return true;
+}
+
+// contentはMarkdown用にエスケープ済み(_ → \_ など)のため、textContentで比較する。
+// URLとしてパースして比べることで、末尾スラッシュや%エンコードの表記揺れを吸収する。
+function isBareUrlLink(anchor: HTMLAnchorElement): boolean {
+  const text = (anchor.textContent ?? "").trim();
+  if (!/^https?:\/\/\S+$/i.test(text)) return false;
+  try {
+    return new URL(text).href === new URL(anchor.getAttribute("href") ?? "").href;
+  } catch {
+    return false;
+  }
 }
 
 function detectLanguage(pre: HTMLElement): string {

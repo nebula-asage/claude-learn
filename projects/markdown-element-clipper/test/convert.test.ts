@@ -210,4 +210,28 @@ describe("elementToMarkdown", () => {
     expect(md).toContain("y");
     expect(md).toContain("|");
   });
+
+  it("表示テキストがURLと同じリンクはURLだけを出力する", () => {
+    const el = render(`
+      <div>
+        <p><a href="https://example.com/a_b">https://example.com/a_b</a></p>
+        <p><a href="https://example.com/">https://example.com</a></p>
+        <p><a href="https://example.com/%E6%97%A5">https://example.com/日</a></p>
+      </div>
+    `);
+    const md = elementToMarkdown(el);
+    expect(md).toBe("https://example.com/a_b\n\nhttps://example.com\n\nhttps://example.com/日");
+  });
+
+  it("表示テキストがURLと異なるリンクはリンク形式のまま", () => {
+    const el = render(`
+      <div>
+        <a href="https://example.com/b">https://example.com/a</a>
+        <a href="https://example.com/">example.com</a>
+      </div>
+    `);
+    const md = elementToMarkdown(el);
+    expect(md).toContain("](https://example.com/b)");
+    expect(md).toContain("[example.com](https://example.com/)");
+  });
 });
